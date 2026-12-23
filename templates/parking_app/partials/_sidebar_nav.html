@@ -1,0 +1,64 @@
+{% load i18n %}
+{# Navigation partagée entre la barre latérale bureau et le menu mobile #}
+<nav class="sidebar-nav" aria-label="{% trans 'Navigation principale' %}">
+    <div class="nav-header">{% trans "Général" %}</div>
+    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+        <span>{% trans "Tableau de bord" %}</span>
+    </a>
+
+    <div class="nav-header">{% trans "Stationnement" %}</div>
+    <a href="{% url 'ticket_entry' %}" class="nav-link {% if request.resolver_match.url_name == 'ticket_entry' %}active{% endif %}">
+        <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+        <span>{% trans "Nouvelle Entrée" %}</span>
+    </a>
+    <a href="{% url 'ticket_list' %}" class="nav-link {% if 'ticket' in request.resolver_match.url_name and request.resolver_match.url_name != 'ticket_entry' %}active{% endif %}">
+        <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+        <span>{% trans "Tickets & Recherche" %}</span>
+    </a>
+
+    <div class="nav-header">{% trans "Infrastructures & Prix" %}</div>
+    <a href="{% url 'zone_list' %}" class="nav-link {% if 'zone' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+        <span>{% trans "Zones de Parking" %}</span>
+    </a>
+    <a href="{% url 'tariff_list' %}" class="nav-link {% if 'tariff' in request.resolver_match.url_name or 'vehicle' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fa-solid fa-tags" aria-hidden="true"></i>
+        <span>{% trans "Grille Tarifaire (BIF)" %}</span>
+    </a>
+
+    <div class="nav-header">{% trans "Rapports" %}</div>
+    <a href="{% url 'reports_dashboard' %}" class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
+        <span>{% trans "Rapports & Recettes" %}</span>
+    </a>
+
+    {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+    <div class="nav-header">{% trans "Administration" %}</div>
+    <a href="{% url 'user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+        <span>{% trans "Gestion Utilisateurs" %}</span>
+    </a>
+    <a href="{% url 'audit_log_list' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_log_list' %}active{% endif %}">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>{% trans "Audit Trail (Historique)" %}</span>
+    </a>
+    <a href="{% url 'admin:index' %}" class="nav-link" target="_blank" rel="noopener">
+        <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+        <span>Django Admin</span>
+    </a>
+    {% endif %}
+
+    <div class="nav-header">{% trans "Mon Compte" %}</div>
+    <a href="{% url 'profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        <i class="fa-solid fa-user-circle" aria-hidden="true"></i>
+        <span>{% trans "Mon Profil" %}</span>
+    </a>
+    <form method="post" action="{% url 'logout' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="nav-link-btn" data-no-loading="true">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>{% trans "Déconnexion" %}</span>
+        </button>
+    </form>
+</nav>

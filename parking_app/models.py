@@ -48,15 +48,18 @@ class CustomUser(AbstractUser):
         ordering = ['username']
 
     def is_admin_user(self):
+        """Indique si l'utilisateur dispose des privilèges d'administrateur municipal."""
         return self.role == 'ADMIN' or self.is_superuser
 
     def is_agent_user(self):
+        """Indique si l'utilisateur est un agent de parking / contrôleur."""
         return self.role == 'AGENT'
 
     def get_role_badge_class(self):
-        if self.role == 'ADMIN':
-            return 'bg-danger text-white'
-        return 'bg-primary text-white'
+        """Retourne la classe CSS institutionnelle associée au rôle de l'utilisateur."""
+        if self.role == 'ADMIN' or self.is_superuser:
+            return 'bjm-badge bjm-badge-solid'
+        return 'bjm-badge bjm-badge-outline'
 
     def __str__(self):
         full_name = self.get_full_name()
@@ -109,12 +112,22 @@ class ParkingZone(models.Model):
         return round((occupied / self.total_spots) * 100, 1)
 
     def get_status_color(self):
+        """Retourne l'indicateur de style neutre/bleu foncé selon le taux d'occupation."""
         rate = self.get_occupancy_rate()
         if rate >= 90:
-            return 'danger'  # Presque plein / Saturé
+            return 'bjm-fill-high'
         elif rate >= 70:
-            return 'warning' # Remplissage modéré
-        return 'success'     # Fluide / Bon nombre de places libres
+            return 'bjm-fill-medium'
+        return 'bjm-fill-normal'
+
+    def get_occupancy_label(self):
+        """Retourne un libellé textuel accessible du niveau d'occupation de la zone."""
+        rate = self.get_occupancy_rate()
+        if rate >= 90:
+            return 'Saturée'
+        elif rate >= 70:
+            return 'Charge modérée'
+        return 'Fluide'
 
     def __str__(self):
         return f"{self.name} ({self.code}) - {self.total_spots} places"
@@ -338,7 +351,7 @@ class ParkingTicket(models.Model):
         max_digits=12,
         decimal_places=0,
         default=0,
-        verbose_name="Montant dû (BIF)"
+        verbose_name="Montant dû total (BIF)"
     )
     amount_paid = models.DecimalField(
         max_digits=12,
@@ -470,8 +483,13 @@ class ParkingTicket(models.Model):
         return total_minutes, int(final_amount)
 
     def formatted_duration(self):
-        """Format lisible de la durée ex: '2h 15m'"""
-        mins = self.duration_minutes
+        """Retourne la durée enregistrée sous forme lisible (ex: '2 h 15 min')."""
+        return self._format_minutes(self.duration_minutes)
+
+    @staticmethod
+    def _format_minutes(mins):
+        """Formate un nombre de minutes en chaîne lisible (heures et minutes)."""
+        mins = max(0, int(mins or 0))
         if mins < 60:
             return f"{mins} min"
         hours = mins // 60
@@ -480,14 +498,35 @@ class ParkingTicket(models.Model):
             return f"{hours} h"
         return f"{hours} h {remainder} min"
 
+    def get_live_duration_minutes(self):
+        """Calcule en temps réel la durée écoulée depuis l'entrée si le ticket est en cours."""
+        if self.exit_time:
+            return self.duration_minutes
+        delta = timezone.now() - self.entry_time
+        return max(0, int(delta.total_seconds() // 60))
+
+    def get_live_duration_display(self):
+        """Retourne la durée écoulée formatée en temps réel pour les tickets actifs."""
+        if self.exit_time:
+            return self.formatted_duration()
+        return self._format_minutes(self.get_live_duration_minutes())
+
+    def get_live_estimated_fee(self):
+        """Retourne le montant estimé en temps réel (en BIF) pour un véhicule encore stationné."""
+        if self.status == 'PAYE':
+            return int(self.amount_paid)
+        _, fee = self.calculate_bill()
+        return fee
+
     def get_status_badge(self):
+        """Retourne la classe CSS monochrome (bleu foncé / gris / blanc) selon le statut."""
         badges = {
-            'EN_COURS': 'bg-primary text-white',
-            'PAYE': 'bg-success text-white',
-            'ANNULE': 'bg-secondary text-white',
-            'EN_INFRACTION': 'bg-danger text-white',
+            'EN_COURS': 'bjm-badge bjm-badge-solid',
+            'PAYE': 'bjm-badge bjm-badge-outline',
+            'ANNULE': 'bjm-badge bjm-badge-muted',
+            'EN_INFRACTION': 'bjm-badge bjm-badge-alert',
         }
-        return badges.get(self.status, 'bg-dark text-white')
+        return badges.get(self.status, 'bjm-badge bjm-badge-muted')
 
     def __str__(self):
         return f"Ticket #{self.ticket_number} - {self.plate_number} ({self.zone.code})"
@@ -506,6 +545,7 @@ class ActivityLog(models.Model):
         ('ACTIVATION', 'Activation'),
         ('ENTREE_VEHICULE', 'Enregistrement Entrée'),
         ('SORTIE_PAIEMENT', 'Sortie & Encaissement BIF'),
+        ('INFRACTION_CONSTATEE', 'Infraction Constatée & Amende (50 000 BIF)'),
         ('ANNULATION_TICKET', 'Annulation Ticket'),
         ('CONNEXION', 'Connexion Utilisateur'),
         ('DECONNEXION', 'Déconnexion Utilisateur'),
@@ -561,19 +601,21 @@ class ActivityLog(models.Model):
         ordering = ['-timestamp']
 
     def get_action_badge_class(self):
+        """Retourne la classe CSS monochrome (bleu foncé / gris / blanc) pour le type d'action."""
         badges = {
-            'CREATION': 'bg-success text-white',
-            'ENTREE_VEHICULE': 'bg-info text-dark',
-            'MODIFICATION': 'bg-warning text-dark',
-            'SORTIE_PAIEMENT': 'bg-primary text-white',
-            'SUPPRESSION': 'bg-danger text-white',
-            'DESACTIVATION': 'bg-secondary text-white',
-            'ANNULATION_TICKET': 'bg-danger text-white',
-            'ACTIVATION': 'bg-success text-white',
-            'CONNEXION': 'bg-dark text-white',
-            'DECONNEXION': 'bg-secondary text-white',
+            'CREATION': 'bjm-badge bjm-badge-solid',
+            'ENTREE_VEHICULE': 'bjm-badge bjm-badge-outline',
+            'MODIFICATION': 'bjm-badge bjm-badge-subtle',
+            'SORTIE_PAIEMENT': 'bjm-badge bjm-badge-solid',
+            'INFRACTION_CONSTATEE': 'bjm-badge bjm-badge-alert',
+            'SUPPRESSION': 'bjm-badge bjm-badge-alert',
+            'DESACTIVATION': 'bjm-badge bjm-badge-muted',
+            'ANNULATION_TICKET': 'bjm-badge bjm-badge-alert',
+            'ACTIVATION': 'bjm-badge bjm-badge-outline',
+            'CONNEXION': 'bjm-badge bjm-badge-subtle',
+            'DECONNEXION': 'bjm-badge bjm-badge-muted',
         }
-        return badges.get(self.action, 'bg-light text-dark')
+        return badges.get(self.action, 'bjm-badge bjm-badge-muted')
 
     def __str__(self):
         user_name = self.user.username if self.user else "Système/Anonyme"

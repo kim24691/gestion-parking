@@ -395,3 +395,396 @@ class ParkingSystemMunicipalTests(TestCase):
         self.assertContains(resp_admin_list, "MC 8888 A")
 
 
+class SecurityAndComprehensiveWorkflowTests(TestCase):
+    """
+    Tests complémentaires de sécurité, d'authentification (identifiant & matricule),
+    de protection des routes, de déconnexion POST et des workflows CRUD complets.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.zone_rohero = ParkingZone.objects.create(
+            name="Rohero",
+            code="ROH",
+            total_spots=2,
+            hourly_rate_default=1000,
+            is_active=True
+        )
+        self.zone_centre = ParkingZone.objects.create(
+            name="Centre-Ville",
+            code="CV",
+            total_spots=10,
+            hourly_rate_default=1000,
+            is_active=True
+        )
+        self.admin = CustomUser.objects.create_superuser(
+            username='admin_sec',
+            password='StrongPassword99',
+            role='ADMIN',
+            badge_id='ADM-BJM-001'
+        )
+        self.agent_rohero = CustomUser.objects.create_user(
+            username='agent_rohero',
+            password='AgentPassword99',
+            role='AGENT',
+            badge_id='AGT-ROH-01',
+            assigned_zone=self.zone_rohero
+        )
+        self.agent_centre = CustomUser.objects.create_user(
+            username='agent_centre',
+            password='AgentPassword99',
+            role='AGENT',
+            badge_id='AGT-CV-02',
+            assigned_zone=self.zone_centre
+        )
+        self.inactive_agent = CustomUser.objects.create_user(
+            username='agent_inactif',
+            password='AgentPassword99',
+            role='AGENT',
+            badge_id='AGT-OFF-99',
+            assigned_zone=self.zone_centre,
+            is_active=False
+        )
+        self.veh_voiture = VehicleType.objects.create(
+            code="VOITURE",
+            name="Voiture de tourisme",
+            default_hourly_rate=1000,
+            default_daily_rate=6000,
+            is_active=True
+        )
+
+    def test_login_page_exposes_no_credentials(self):
+        """La page de connexion ne doit exposer aucun identifiant ni mot de passe."""
+        resp = self.client.get(reverse('login'))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        for forbidden in ('admin123', 'agent123', 'agent_rohero', 'agent_centre', 'pré-configurés'):
+            self.assertNotIn(forbidden, html)
+        self.assertContains(resp, 'Se connecter')
+        self.assertContains(resp, 'personnel autorisé')
+
+    def test_login_with_username_and_matricule_for_all_roles(self):
+        """Connexion fonctionnelle par identifiant ou matricule pour admin et agents."""
+        # Admin par matricule
+        resp = self.client.post(reverse('login'), {
+            'username': 'adm-bjm-001',
+            'password': 'StrongPassword99',
+        })
+        self.assertRedirects(resp, reverse('dashboard'))
+        dash_admin = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_admin, 'Supervision Consolidée')
+        self.client.logout()
+
+        # Agent Rohero par matricule
+        resp = self.client.post(reverse('login'), {
+            'username': 'AGT-ROH-01',
+            'password': 'AgentPassword99',
+        })
+        self.assertRedirects(resp, reverse('dashboard'))
+        dash_roh = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_roh, 'Rohero')
+        self.assertNotContains(dash_roh, 'Supervision Consolidée')
+        self.client.logout()
+
+        # Agent Centre-Ville par username
+        resp = self.client.post(reverse('login'), {
+            'username': 'agent_centre',
+            'password': 'AgentPassword99',
+        })
+        self.assertRedirects(resp, reverse('dashboard'))
+        dash_cv = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_cv, 'Centre-Ville')
+
+    def test_generic_error_on_invalid_or_inactive_login(self):
+        """Les échecs (mauvais mot de passe ou compte inactif) affichent le même message générique."""
+        resp_bad = self.client.post(reverse('login'), {
+            'username': 'admin_sec',
+            'password': 'WrongPassword',
+        }, follow=True)
+        self.assertContains(resp_bad, 'Identifiant ou mot de passe incorrect')
+
+        resp_inactive = self.client.post(reverse('login'), {
+            'username': 'agent_inactif',
+            'password': 'AgentPassword99',
+        }, follow=True)
+        self.assertContains(resp_inactive, 'Identifiant ou mot de passe incorrect')
+        self.assertNotContains(resp_inactive, 'désactivé')
+
+    def test_logout_requires_post_and_clears_session(self):
+        """La déconnexion exige une requête POST (protection CSRF) et détruit la session."""
+        self.client.login(username='agent_rohero', password='AgentPassword99')
+        resp_get = self.client.get(reverse('logout'))
+        self.assertEqual(resp_get.status_code, 405)
+
+        resp_post = self.client.post(reverse('logout'))
+        self.assertRedirects(resp_post, reverse('login'))
+        # Route protégée inaccessible après déconnexion
+        resp_dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp_dash.status_code, 302)
+
+    def test_anonymous_route_protection(self):
+        """Toutes les routes privées redirigent un utilisateur non authentifié vers login."""
+        protected_urls = [
+            reverse('dashboard'),
+            reverse('ticket_list'),
+            reverse('ticket_entry'),
+            reverse('zone_list'),
+            reverse('tariff_list'),
+            reverse('user_list'),
+            reverse('audit_log_list'),
+            reverse('reports_dashboard'),
+            reverse('report_financial'),
+            reverse('report_daily_traffic'),
+            reverse('report_violations'),
+            reverse('profile'),
+        ]
+        for url in protected_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f"Route non protégée : {url}")
+            self.assertIn(reverse('login'), resp['Location'])
+
+    def test_agent_restricted_from_admin_modules(self):
+        """Un agent ne peut accéder ni à l'audit global, ni aux utilisateurs, ni au CRUD zones/tarifs."""
+        self.client.login(username='agent_rohero', password='AgentPassword99')
+        for url in [
+            reverse('user_list'),
+            reverse('user_create'),
+            reverse('zone_create'),
+            reverse('tariff_create'),
+            reverse('audit_log_list'),
+        ]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f"Accès admin non bloqué pour : {url}")
+
+        resp_api = self.client.get(reverse('api_dashboard_chart_data'))
+        self.assertEqual(resp_api.status_code, 403)
+
+    def test_user_zone_tariff_crud_and_post_toggles(self):
+        """Vérifie le CRUD administrateur pour utilisateurs, zones et tarifs, et les toggles POST."""
+        self.client.login(username='admin_sec', password='StrongPassword99')
+
+        # Création utilisateur
+        resp_u = self.client.post(reverse('user_create'), {
+            'username': 'nouvel_agent',
+            'first_name': 'Eric',
+            'last_name': 'Ndayishimiye',
+            'email': 'eric@mairie.bi',
+            'role': 'AGENT',
+            'badge_id': 'agt-cv-09',
+            'phone': '+257 79 000 111',
+            'assigned_zone': self.zone_centre.id,
+            'is_active': 'on',
+            'password': 'SecurePass2026!',
+            'confirm_password': 'SecurePass2026!',
+        })
+        self.assertRedirects(resp_u, reverse('user_list'))
+        created_u = CustomUser.objects.get(username='nouvel_agent')
+        self.assertEqual(created_u.badge_id, 'AGT-CV-09')
+
+        # Toggle statut utilisateur exige POST
+        self.assertEqual(self.client.get(reverse('user_toggle_status', args=[created_u.id])).status_code, 405)
+        self.client.post(reverse('user_toggle_status', args=[created_u.id]))
+        created_u.refresh_from_db()
+        self.assertFalse(created_u.is_active)
+
+        # Création zone & toggle POST
+        resp_z = self.client.post(reverse('zone_create'), {
+            'name': 'Kamenge',
+            'code': 'kam',
+            'description': 'Parking Nord',
+            'total_spots': 30,
+            'hourly_rate_default': 1000,
+            'is_active': 'on',
+        })
+        self.assertRedirects(resp_z, reverse('zone_list'))
+        zone_kam = ParkingZone.objects.get(code='KAM')
+        self.assertEqual(self.client.get(reverse('zone_toggle_status', args=[zone_kam.id])).status_code, 405)
+        self.client.post(reverse('zone_toggle_status', args=[zone_kam.id]))
+        zone_kam.refresh_from_db()
+        self.assertFalse(zone_kam.is_active)
+
+        # Création tarif
+        resp_t = self.client.post(reverse('tariff_create'), {
+            'vehicle_type': self.veh_voiture.id,
+            'zone': zone_kam.id,
+            'tariff_type': 'HOURLY',
+            'amount_bif': 1200,
+            'grace_period_minutes': 15,
+            'max_daily_cap_bif': 7000,
+            'is_active': 'on',
+        })
+        self.assertRedirects(resp_t, reverse('tariff_list'))
+        self.assertTrue(Tariff.objects.filter(zone=zone_kam, amount_bif=1200).exists())
+
+    def test_checkout_rejects_underpayment_and_reports_handle_bad_params(self):
+        """Vérifie le rejet d'un encaissement insuffisant et la robustesse des filtres de rapports."""
+        ticket = ParkingTicket.objects.create(
+            ticket_number=generate_ticket_number(),
+            plate_number="RA 1111 Z",
+            vehicle_type=self.veh_voiture,
+            zone=self.zone_rohero,
+            entry_time=timezone.now() - datetime.timedelta(hours=2),
+            created_by=self.agent_rohero,
+            status='EN_COURS',
+            is_active=True
+        )
+        self.client.login(username='agent_rohero', password='AgentPassword99')
+
+        # Tentative de sous-paiement (500 BIF pour 2000 BIF dus)
+        resp_under = self.client.post(reverse('ticket_checkout', args=[ticket.id]), {
+            'payment_method': 'ESPECES',
+            'amount_paid': 500,
+        })
+        self.assertEqual(resp_under.status_code, 200)
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, 'EN_COURS')
+
+        # Rapports avec paramètres invalides ne doivent pas lever d'erreur 500
+        self.assertEqual(
+            self.client.get(reverse('report_daily_traffic') + '?start_date=bad&end_date=2026-99-99').status_code,
+            200
+        )
+        self.assertEqual(
+            self.client.get(reverse('report_violations') + '?hours=invalid').status_code,
+            200
+        )
+
+    def test_shared_data_same_zone_and_admin_isolation(self):
+        """Deux agents d'une même zone et l'admin partagent les tickets de la zone ; un autre agent est bloqué."""
+        agent_rohero_2 = CustomUser.objects.create_user(
+            username='agent_rohero_2',
+            password='AgentPassword99',
+            role='AGENT',
+            badge_id='AGT-ROH-02',
+            assigned_zone=self.zone_rohero
+        )
+        # Agent 1 enregistre une entrée dans Rohero
+        self.client.login(username='agent_rohero', password='AgentPassword99')
+        self.client.post(reverse('ticket_entry'), {
+            'plate_number': 'RA 7700 B',
+            'vehicle_type': self.veh_voiture.id,
+            'zone': self.zone_rohero.id,
+        })
+        ticket = ParkingTicket.objects.get(plate_number='RA 7700 B')
+        self.client.logout()
+
+        # Agent 2 (même zone Rohero) peut consulter le ticket partagé
+        self.client.login(username='agent_rohero_2', password='AgentPassword99')
+        resp_2 = self.client.get(reverse('ticket_detail', args=[ticket.id]))
+        self.assertEqual(resp_2.status_code, 200)
+        self.assertContains(resp_2, 'RA 7700 B')
+        self.client.logout()
+
+        # Agent Centre-Ville (autre zone) est refusé (404)
+        self.client.login(username='agent_centre', password='AgentPassword99')
+        self.assertEqual(self.client.get(reverse('ticket_detail', args=[ticket.id])).status_code, 404)
+        self.client.logout()
+
+        # Administrateur peut consulter et clôturer le ticket
+        self.client.login(username='admin_sec', password='StrongPassword99')
+        self.assertEqual(self.client.get(reverse('ticket_detail', args=[ticket.id])).status_code, 200)
+
+    def test_user_edit_audit_details_and_search_and_error_cases(self):
+        """Vérifie la journalisation des changements de permissions, la recherche multi-modules et les cas d'erreur."""
+        from django.contrib.admin.sites import site as admin_site
+        log_admin = admin_site._registry[ActivityLog]
+        self.assertFalse(log_admin.has_add_permission(None))
+        self.assertFalse(log_admin.has_change_permission(None))
+        self.assertFalse(log_admin.has_delete_permission(None))
+
+        self.client.login(username='admin_sec', password='StrongPassword99')
+
+        # Changement de rôle + zone sur agent_centre -> tracé dans ActivityLog
+        resp_edit = self.client.post(reverse('user_edit', args=[self.agent_centre.id]), {
+            'username': 'agent_centre',
+            'first_name': 'Aline',
+            'last_name': 'Iradukunda',
+            'email': 'aline@mairie.bi',
+            'role': 'ADMIN',
+            'badge_id': 'AGT-CV-02',
+            'phone': '+257 79 555 666',
+            'assigned_zone': self.zone_rohero.id,
+            'is_active': 'on',
+        })
+        self.assertRedirects(resp_edit, reverse('user_list'))
+        audit = ActivityLog.objects.filter(
+            action='MODIFICATION',
+            target_model='CustomUser',
+            target_id=str(self.agent_centre.id)
+        ).first()
+        self.assertIsNotNone(audit)
+        self.assertIn('Rôle: AGENT -> ADMIN', audit.details)
+        self.assertIn('Zone: Centre-Ville -> Rohero', audit.details)
+
+        # Recherche dans zones et tarifs
+        Tariff.objects.create(
+            vehicle_type=self.veh_voiture,
+            zone=self.zone_rohero,
+            tariff_type='HOURLY',
+            amount_bif=1000,
+            is_active=True
+        )
+        resp_z_search = self.client.get(reverse('zone_list') + '?q=Rohero')
+        self.assertContains(resp_z_search, 'Rohero')
+        self.assertNotContains(resp_z_search, 'Centre-Ville')
+
+        resp_t_search = self.client.get(reverse('tariff_list') + '?q=VOITURE&tariff_type=HOURLY')
+        self.assertEqual(resp_t_search.status_code, 200)
+        self.assertContains(resp_t_search, 'Voiture de tourisme')
+
+        # Rapport hebdomadaire
+        resp_traffic = self.client.get(reverse('report_daily_traffic'))
+        self.assertContains(resp_traffic, 'Statistiques Hebdomadaires')
+
+        # Cas d'erreur : champs vides, objet inexistant (404), doublon de plaque active
+        resp_empty_entry = self.client.post(reverse('ticket_entry'), {'plate_number': '', 'vehicle_type': '', 'zone': ''})
+        self.assertEqual(resp_empty_entry.status_code, 200)
+        self.assertEqual(self.client.get(reverse('ticket_detail', args=[999999])).status_code, 404)
+
+        self.client.post(reverse('ticket_entry'), {
+            'plate_number': 'RA 5500 X',
+            'vehicle_type': self.veh_voiture.id,
+            'zone': self.zone_rohero.id,
+        })
+        resp_dup = self.client.post(reverse('ticket_entry'), {
+            'plate_number': 'RA 5500 X',
+            'vehicle_type': self.veh_voiture.id,
+            'zone': self.zone_rohero.id,
+        })
+        self.assertEqual(resp_dup.status_code, 200)
+        self.assertContains(resp_dup, 'déjà enregistré comme stationné')
+
+    def test_paid_ticket_cannot_be_deactivated_and_pdf_renders(self):
+        """Un ticket déjà payé ne peut pas être désactivé et génère correctement son PDF."""
+        paid_ticket = ParkingTicket.objects.create(
+            ticket_number=generate_ticket_number(),
+            plate_number="RA 3333 P",
+            vehicle_type=self.veh_voiture,
+            zone=self.zone_rohero,
+            entry_time=timezone.now() - datetime.timedelta(hours=1),
+            exit_time=timezone.now(),
+            duration_minutes=60,
+            parking_fee=1000,
+            amount_due=1000,
+            amount_paid=1000,
+            created_by=self.agent_rohero,
+            closed_by=self.agent_rohero,
+            status='PAYE',
+            is_active=True
+        )
+        self.client.login(username='agent_rohero', password='AgentPassword99')
+        resp_deact = self.client.post(reverse('ticket_deactivate', args=[paid_ticket.id]), {
+            'cancellation_reason': 'Tentative sur ticket payé'
+        })
+        self.assertRedirects(resp_deact, reverse('ticket_detail', args=[paid_ticket.id]))
+        paid_ticket.refresh_from_db()
+        self.assertTrue(paid_ticket.is_active)
+        self.assertEqual(paid_ticket.status, 'PAYE')
+
+        resp_pdf = self.client.get(reverse('ticket_pdf', args=[paid_ticket.id]))
+        self.assertEqual(resp_pdf.status_code, 200)
+        self.assertEqual(resp_pdf['Content-Type'], 'application/pdf')
+
+
+
+

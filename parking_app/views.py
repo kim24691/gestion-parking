@@ -5,10 +5,12 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count, Q, Avg
+from django.db.models import Sum, Q
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.http import HttpResponse, JsonResponse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from .models import (
     CustomUser, ParkingZone, VehicleType, Tariff, ParkingTicket, ActivityLog
@@ -19,7 +21,7 @@ from .forms import (
     TicketEntryForm, TicketCheckoutForm, TicketDeactivateForm, TicketFilterForm
 )
 from .utils import (
-    log_activity, generate_ticket_number, admin_required, agent_or_admin_required,
+    log_activity, generate_ticket_number, admin_required,
     generate_ticket_pdf, generate_financial_report_pdf
 )
 
@@ -63,18 +65,19 @@ def get_scoped_zones(user):
 # ==============================================================================
 
 def login_view(request):
-    """Connexion sécurisée des utilisateurs (Admin & Agents de parking)"""
+    """
+    Connexion sécurisée des utilisateurs (Administrateurs et Agents de parking).
+    Accepte un nom d'utilisateur ou un matricule (badge_id) via MatriculeOrUsernameBackend.
+    """
     if request.user.is_authenticated:
         return redirect('dashboard')
+
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
 
     if request.method == 'POST':
         form = UserLoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            if not user.is_active:
-                messages.error(request, "Votre compte a été désactivé par l'administration.")
-                return render(request, 'parking_app/auth/login.html', {'form': form})
-            
             login(request, user)
             log_activity(
                 request,
@@ -84,19 +87,33 @@ def login_view(request):
                 target_repr=str(user),
                 details=f"Connexion réussie au système par {user.username} ({user.get_role_display()})"
             )
-            messages.success(request, f"Bienvenue {user.get_full_name() or user.username} ! Vous êtes connecté en tant que {user.get_role_display()}.")
+            messages.success(
+                request,
+                f"Bienvenue {user.get_full_name() or user.username} ({user.get_role_display()})."
+            )
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                return redirect(next_url)
             return redirect('dashboard')
         else:
-            messages.error(request, "Identifiants invalides. Veuillez vérifier votre nom d'utilisateur et mot de passe.")
+            messages.error(
+                request,
+                "Identifiant ou mot de passe incorrect. Veuillez vérifier vos informations de connexion."
+            )
     else:
         form = UserLoginForm()
 
-    return render(request, 'parking_app/auth/login.html', {'form': form})
+    return render(request, 'parking_app/auth/login.html', {
+        'form': form,
+        'next': next_url,
+    })
 
 
 @login_required
+@require_POST
 def logout_view(request):
-    """Déconnexion sécurisée avec journalisation dans l'Audit Trail"""
+    """Déconnexion sécurisée (POST uniquement) avec journalisation dans l'Audit Trail."""
     user = request.user
     log_activity(
         request,
@@ -220,6 +237,7 @@ def dashboard(request):
                 'available': available,
                 'rate': rate,
                 'color': color,
+                'occupancy_label': z.get_occupancy_label(),
                 'revenue_today': z_rev_today,
                 'revenue_month': z_rev_month,
                 'entries_today': z_entries_today,
@@ -354,10 +372,10 @@ def dashboard(request):
 
         threshold_time = now - datetime.timedelta(hours=8)
         zone_long_stays = ParkingTicket.objects.filter(
+            Q(entry_time__lt=threshold_time) | Q(has_infraction=True),
             zone=agent_zone,
             status__in=['EN_COURS', 'EN_INFRACTION'],
             is_active=True,
-            entry_time__lt=threshold_time
         ).count()
 
         recent_tickets = ParkingTicket.objects.filter(
@@ -365,11 +383,13 @@ def dashboard(request):
             is_active=True
         ).select_related('vehicle_type', 'created_by', 'closed_by')[:8]
 
-        current_parked = ParkingTicket.objects.filter(
+        current_parked_qs = ParkingTicket.objects.filter(
             zone=agent_zone,
             status='EN_COURS',
             is_active=True
-        ).select_related('vehicle_type', 'created_by').order_by('-entry_time')[:10]
+        ).select_related('vehicle_type', 'created_by').order_by('-entry_time')
+        current_parked_total = current_parked_qs.count()
+        current_parked = current_parked_qs[:15]
 
         context = {
             'is_admin': False,
@@ -380,11 +400,13 @@ def dashboard(request):
             'zone_available': available,
             'zone_rate': rate,
             'zone_color': color,
+            'zone_occupancy_label': agent_zone.get_occupancy_label(),
             'zone_revenue_today': zone_revenue_today,
             'zone_entries_today': zone_entries_today,
             'zone_exits_today': zone_exits_today,
             'zone_long_stays': zone_long_stays,
             'current_parked': current_parked,
+            'current_parked_total': current_parked_total,
             'recent_tickets': recent_tickets,
         }
 
@@ -510,8 +532,8 @@ def ticket_checkout(request, pk):
     """
     ticket = get_object_or_404(ParkingTicket.objects.for_user(request.user), pk=pk, is_active=True)
 
-    if ticket.status == 'PAYE':
-        messages.info(request, f"Le ticket #{ticket.ticket_number} a déjà été payé et clôturé.")
+    if ticket.status != 'EN_COURS':
+        messages.info(request, f"Le ticket #{ticket.ticket_number} est déjà clôturé ({ticket.get_status_display()}).")
         return redirect('ticket_detail', pk=ticket.pk)
 
     now = timezone.now()
@@ -523,58 +545,66 @@ def ticket_checkout(request, pk):
             has_infraction = form.cleaned_data.get('has_infraction', False)
             infraction_type = form.cleaned_data.get('infraction_type', 'AUCUNE')
             infraction_reason = form.cleaned_data.get('infraction_reason', '').strip()
+            expected_due = base_fee + (ParkingTicket.INFRACTION_PENALTY_BIF if has_infraction else 0)
+            amount_paid = form.cleaned_data['amount_paid']
 
-            ticket.exit_time = now
-            ticket.duration_minutes = duration_minutes
-            ticket.parking_fee = base_fee
-
-            if has_infraction:
-                fine = ParkingTicket.INFRACTION_PENALTY_BIF  # 50 000 BIF
-                ticket.has_infraction = True
-                ticket.infraction_type = infraction_type
-                ticket.infraction_reason = infraction_reason
-                ticket.infraction_fine = fine
-                ticket.amount_due = base_fee + fine
-                action_log = 'INFRACTION_CONSTATEE'
-                details_log = (
-                    f"Sortie avec infraction constatée ({ticket.get_infraction_type_display()}) "
-                    f"pour le véhicule {ticket.plate_number}. Frais: {base_fee:,.0f} BIF + "
-                    f"Amende: {fine:,.0f} BIF. Montant total perçu: {form.cleaned_data['amount_paid']:,.0f} BIF "
-                    f"via {dict(ParkingTicket.PAYMENT_METHOD_CHOICES).get(form.cleaned_data['payment_method'], '')}."
-                ).replace(',', ' ')
+            if amount_paid < expected_due:
+                form.add_error(
+                    'amount_paid',
+                    f"Le montant perçu ({amount_paid:,.0f} BIF) est inférieur au montant dû ({expected_due:,.0f} BIF).".replace(',', ' ')
+                )
             else:
-                ticket.has_infraction = False
-                ticket.infraction_type = 'AUCUNE'
-                ticket.infraction_fine = 0
-                ticket.amount_due = base_fee
-                action_log = 'SORTIE_PAIEMENT'
-                details_log = (
-                    f"Sortie normale du véhicule {ticket.plate_number} après {ticket.formatted_duration()}. "
-                    f"Montant perçu: {form.cleaned_data['amount_paid']:,.0f} BIF "
-                    f"via {dict(ParkingTicket.PAYMENT_METHOD_CHOICES).get(form.cleaned_data['payment_method'], '')}."
-                ).replace(',', ' ')
+                ticket.exit_time = now
+                ticket.duration_minutes = duration_minutes
+                ticket.parking_fee = base_fee
 
-            ticket.amount_paid = form.cleaned_data['amount_paid']
-            ticket.payment_method = form.cleaned_data['payment_method']
-            ticket.payment_reference = form.cleaned_data['payment_reference']
-            ticket.closed_by = request.user
-            ticket.status = 'PAYE'
-            ticket.save()
+                if has_infraction:
+                    fine = ParkingTicket.INFRACTION_PENALTY_BIF  # 50 000 BIF
+                    ticket.has_infraction = True
+                    ticket.infraction_type = infraction_type
+                    ticket.infraction_reason = infraction_reason
+                    ticket.infraction_fine = fine
+                    ticket.amount_due = expected_due
+                    action_log = 'INFRACTION_CONSTATEE'
+                    details_log = (
+                        f"Sortie avec infraction constatée ({ticket.get_infraction_type_display()}) "
+                        f"pour le véhicule {ticket.plate_number}. Frais: {base_fee:,.0f} BIF + "
+                        f"Amende: {fine:,.0f} BIF. Montant total perçu: {amount_paid:,.0f} BIF "
+                        f"via {dict(ParkingTicket.PAYMENT_METHOD_CHOICES).get(form.cleaned_data['payment_method'], '')}."
+                    ).replace(',', ' ')
+                else:
+                    ticket.has_infraction = False
+                    ticket.infraction_type = 'AUCUNE'
+                    ticket.infraction_fine = 0
+                    ticket.amount_due = base_fee
+                    action_log = 'SORTIE_PAIEMENT'
+                    details_log = (
+                        f"Sortie normale du véhicule {ticket.plate_number} après {ticket.formatted_duration()}. "
+                        f"Montant perçu: {amount_paid:,.0f} BIF "
+                        f"via {dict(ParkingTicket.PAYMENT_METHOD_CHOICES).get(form.cleaned_data['payment_method'], '')}."
+                    ).replace(',', ' ')
 
-            log_activity(
-                request,
-                action=action_log,
-                target_model='ParkingTicket',
-                target_id=ticket.id,
-                target_repr=f"Ticket #{ticket.ticket_number} ({ticket.plate_number})",
-                details=details_log
-            )
+                ticket.amount_paid = amount_paid
+                ticket.payment_method = form.cleaned_data['payment_method']
+                ticket.payment_reference = form.cleaned_data['payment_reference']
+                ticket.closed_by = request.user
+                ticket.status = 'PAYE'
+                ticket.save()
 
-            messages.success(
-                request,
-                f"Sortie validée pour {ticket.plate_number} ! Paiement de {ticket.amount_paid:,.0f} BIF enregistré avec succès."
-            )
-            return redirect('ticket_detail', pk=ticket.pk)
+                log_activity(
+                    request,
+                    action=action_log,
+                    target_model='ParkingTicket',
+                    target_id=ticket.id,
+                    target_repr=f"Ticket #{ticket.ticket_number} ({ticket.plate_number})",
+                    details=details_log
+                )
+
+                messages.success(
+                    request,
+                    f"Sortie validée pour {ticket.plate_number} ! Paiement de {ticket.amount_paid:,.0f} BIF enregistré avec succès."
+                )
+                return redirect('ticket_detail', pk=ticket.pk)
     else:
         form = TicketCheckoutForm(initial={
             'amount_paid': base_fee,
@@ -639,6 +669,10 @@ def ticket_deactivate(request, pk):
     Désactivation logique / Annulation d'un ticket (scoped par zone)
     """
     ticket = get_object_or_404(ParkingTicket.objects.for_user(request.user), pk=pk, is_active=True)
+
+    if ticket.status == 'PAYE':
+        messages.error(request, f"Le ticket #{ticket.ticket_number} est déjà payé et ne peut pas être désactivé.")
+        return redirect('ticket_detail', pk=ticket.pk)
 
     if request.method == 'POST':
         form = TicketDeactivateForm(request.POST)
@@ -707,8 +741,15 @@ def ticket_delete(request, pk):
 
 @login_required
 def zone_list(request):
-    """Liste de toutes les zones de parking avec état de remplissage en temps réel (filtrée pour les agents)"""
+    """Liste et recherche des zones de parking avec état de remplissage en temps réel (filtrée pour les agents)"""
+    q = request.GET.get('q', '').strip()
     zones = get_scoped_zones(request.user) if not request.user.is_admin_user() else ParkingZone.objects.all()
+    if q:
+        zones = zones.filter(
+            Q(name__icontains=q) |
+            Q(code__icontains=q) |
+            Q(description__icontains=q)
+        )
     zones_data = []
 
     for z in zones:
@@ -727,6 +768,7 @@ def zone_list(request):
     return render(request, 'parking_app/zones/zone_list.html', {
         'zones_data': zones_data,
         'is_admin': request.user.is_admin_user(),
+        'q': q,
     })
 
 
@@ -786,8 +828,9 @@ def zone_edit(request, pk):
 
 
 @admin_required
+@require_POST
 def zone_toggle_status(request, pk):
-    """Activation / Désactivation d'une zone"""
+    """Activation / Désactivation d'une zone de parking (requête POST uniquement)."""
     zone = get_object_or_404(ParkingZone, pk=pk)
     zone.is_active = not zone.is_active
     zone.save()
@@ -812,13 +855,34 @@ def zone_toggle_status(request, pk):
 
 @login_required
 def tariff_list(request):
-    """Affichage de la grille tarifaire en BIF et des types de véhicules"""
+    """Affichage et recherche de la grille tarifaire en BIF et des types de véhicules"""
+    q = request.GET.get('q', '').strip()
+    tariff_type = request.GET.get('tariff_type', '').strip()
+
     tariffs = Tariff.objects.select_related('vehicle_type', 'zone').all()
     vehicle_types = VehicleType.objects.all()
+
+    if q:
+        tariffs = tariffs.filter(
+            Q(vehicle_type__name__icontains=q) |
+            Q(vehicle_type__code__icontains=q) |
+            Q(zone__name__icontains=q) |
+            Q(zone__code__icontains=q)
+        )
+        vehicle_types = vehicle_types.filter(
+            Q(name__icontains=q) |
+            Q(code__icontains=q) |
+            Q(description__icontains=q)
+        )
+    if tariff_type:
+        tariffs = tariffs.filter(tariff_type=tariff_type)
 
     return render(request, 'parking_app/tariffs/tariff_list.html', {
         'tariffs': tariffs,
         'vehicle_types': vehicle_types,
+        'q': q,
+        'tariff_type': tariff_type,
+        'tariff_type_choices': Tariff.TARIFF_TYPE_CHOICES,
     })
 
 
@@ -1011,23 +1075,46 @@ def user_create(request):
 
 @admin_required
 def user_edit(request, pk):
-    """Modification d'un utilisateur existant"""
+    """Modification d'un utilisateur existant avec journalisation détaillée des changements de rôle et statut."""
     target_user = get_object_or_404(CustomUser, pk=pk)
+    old_state = {
+        'role': target_user.role,
+        'assigned_zone': target_user.assigned_zone.name if target_user.assigned_zone else 'Aucune',
+        'is_active': target_user.is_active,
+        'badge_id': target_user.badge_id or '',
+    }
 
     if request.method == 'POST':
         form = CustomUserUpdateForm(request.POST, instance=target_user)
         if form.is_valid():
-            target_user = form.save()
-            log_activity(
-                request,
-                action='MODIFICATION',
-                target_model='CustomUser',
-                target_id=target_user.id,
-                target_repr=str(target_user),
-                details=f"Mise à jour des informations de l'utilisateur '{target_user.username}'."
-            )
-            messages.success(request, f"Compte de l'utilisateur '{target_user.username}' mis à jour.")
-            return redirect('user_list')
+            if target_user == request.user and not form.cleaned_data.get('is_active', True):
+                form.add_error('is_active', "Vous ne pouvez pas désactiver votre propre compte administrateur.")
+            else:
+                target_user = form.save()
+                changes = []
+                if old_state['role'] != target_user.role:
+                    changes.append(f"Rôle: {old_state['role']} -> {target_user.role}")
+                new_zone = target_user.assigned_zone.name if target_user.assigned_zone else 'Aucune'
+                if old_state['assigned_zone'] != new_zone:
+                    changes.append(f"Zone: {old_state['assigned_zone']} -> {new_zone}")
+                if old_state['is_active'] != target_user.is_active:
+                    changes.append(f"Statut: {'Actif' if old_state['is_active'] else 'Inactif'} -> {'Actif' if target_user.is_active else 'Inactif'}")
+                if old_state['badge_id'] != (target_user.badge_id or ''):
+                    changes.append(f"Matricule: {old_state['badge_id'] or '-'} -> {target_user.badge_id or '-'}")
+                if form.cleaned_data.get('new_password'):
+                    changes.append("Mot de passe réinitialisé")
+
+                diff_summary = " | ".join(changes) if changes else "Informations générales mises à jour"
+                log_activity(
+                    request,
+                    action='MODIFICATION',
+                    target_model='CustomUser',
+                    target_id=target_user.id,
+                    target_repr=str(target_user),
+                    details=f"Modification du compte '{target_user.username}' : {diff_summary}."
+                )
+                messages.success(request, f"Compte de l'utilisateur '{target_user.username}' mis à jour.")
+                return redirect('user_list')
     else:
         form = CustomUserUpdateForm(instance=target_user)
 
@@ -1039,8 +1126,9 @@ def user_edit(request, pk):
 
 
 @admin_required
+@require_POST
 def user_toggle_status(request, pk):
-    """Activer ou désactiver un compte utilisateur"""
+    """Activer ou désactiver un compte utilisateur (requête POST uniquement)."""
     target_user = get_object_or_404(CustomUser, pk=pk)
 
     if target_user == request.user:
@@ -1068,10 +1156,10 @@ def user_toggle_status(request, pk):
 # MODULE AUDIT TRAIL (TRAÇABILITÉ & HISTORIQUE DES ACTIONS)
 # ==============================================================================
 
-@login_required
+@admin_required
 def audit_log_list(request):
     """
-    Consultation de l'historique complet des activités :
+    Consultation de l'historique complet des activités (réservé à l'Administrateur).
     Détaille quel utilisateur a opéré quel changement, sur quel élément et à quelle date/heure.
     """
     logs = ActivityLog.objects.select_related('user').all()
@@ -1128,31 +1216,35 @@ def reports_dashboard(request):
     return render(request, 'parking_app/reports/reports_dashboard.html')
 
 
+def _parse_iso_date(raw_value, fallback):
+    """Parse une date ISO (YYYY-MM-DD) de manière sécurisée avec valeur par défaut."""
+    if not raw_value:
+        return fallback
+    try:
+        return datetime.date.fromisoformat(raw_value.strip())
+    except (ValueError, TypeError):
+        return fallback
+
+
 @login_required
 def report_daily_traffic(request):
     """
     Bilan des entrées et sorties de véhicules (par jour et par semaine).
-    Filtre par plage de dates.
+    Filtre par plage de dates (avec parsing sécurisé).
     """
     today = timezone.localdate()
-    start_date = request.GET.get('start_date')
-    end_date = request.GET.get('end_date')
+    start_date = _parse_iso_date(request.GET.get('start_date'), today - datetime.timedelta(days=7))
+    end_date = _parse_iso_date(request.GET.get('end_date'), today)
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
 
-    if start_date:
-        start_date = datetime.date.fromisoformat(start_date)
-    else:
-        start_date = today - datetime.timedelta(days=7)
-
-    if end_date:
-        end_date = datetime.date.fromisoformat(end_date)
-    else:
-        end_date = today
-
-    # Données agrégées par jour avec scoping utilisateur
+    # Données agrégées par jour et par semaine avec scoping utilisateur
     traffic_by_day = []
+    weekly_map = {}
     curr = start_date
     total_entries = 0
     total_exits = 0
+    total_revenue = 0
     scoped_tickets = ParkingTicket.objects.for_user(request.user)
 
     while curr <= end_date:
@@ -1165,28 +1257,48 @@ def report_daily_traffic(request):
             status='PAYE',
             is_active=True
         ).count()
-        rev = scoped_tickets.filter(
+        rev = int(scoped_tickets.filter(
             exit_time__date=curr,
             status='PAYE',
             is_active=True
-        ).aggregate(total=Sum('amount_paid'))['total'] or 0
+        ).aggregate(total=Sum('amount_paid'))['total'] or 0)
 
         total_entries += entries
         total_exits += exits
+        total_revenue += rev
         traffic_by_day.append({
             'date': curr,
             'entries': entries,
             'exits': exits,
-            'revenue': int(rev),
+            'revenue': rev,
         })
+
+        iso_year, iso_week, _ = curr.isocalendar()
+        week_key = (iso_year, iso_week)
+        if week_key not in weekly_map:
+            week_start = curr - datetime.timedelta(days=curr.weekday())
+            week_end = week_start + datetime.timedelta(days=6)
+            weekly_map[week_key] = {
+                'label': f"Semaine {iso_week:02d} ({iso_year})",
+                'period': f"{week_start.strftime('%d/%m')} - {week_end.strftime('%d/%m/%Y')}",
+                'entries': 0,
+                'exits': 0,
+                'revenue': 0,
+            }
+        weekly_map[week_key]['entries'] += entries
+        weekly_map[week_key]['exits'] += exits
+        weekly_map[week_key]['revenue'] += rev
+
         curr += datetime.timedelta(days=1)
 
     return render(request, 'parking_app/reports/report_traffic.html', {
         'start_date': start_date,
         'end_date': end_date,
         'traffic_by_day': traffic_by_day,
+        'weekly_summary': list(weekly_map.values()),
         'total_entries': total_entries,
         'total_exits': total_exits,
+        'total_revenue': total_revenue,
     })
 
 
@@ -1197,18 +1309,10 @@ def report_financial(request):
     Data Scoping : l'administrateur voit toutes les zones, l'agent ne voit que sa propre zone.
     """
     today = timezone.localdate()
-    start_date = request.GET.get('start_date')
-    end_date = request.GET.get('end_date')
-
-    if start_date:
-        start_date = datetime.date.fromisoformat(start_date)
-    else:
-        start_date = today.replace(day=1) # Début du mois
-
-    if end_date:
-        end_date = datetime.date.fromisoformat(end_date)
-    else:
-        end_date = today
+    start_date = _parse_iso_date(request.GET.get('start_date'), today.replace(day=1))
+    end_date = _parse_iso_date(request.GET.get('end_date'), today)
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
 
     scoped_tickets = ParkingTicket.objects.for_user(request.user)
     paid_tickets = scoped_tickets.filter(
@@ -1298,7 +1402,10 @@ def report_violations(request):
     - Véhicules avec statut marqué 'EN_INFRACTION' ou 'has_infraction=True'
     """
     now = timezone.now()
-    threshold_hours = int(request.GET.get('hours', 8))
+    try:
+        threshold_hours = max(1, int(request.GET.get('hours', 8)))
+    except (ValueError, TypeError):
+        threshold_hours = 8
     threshold_time = now - datetime.timedelta(hours=threshold_hours)
 
     scoped_tickets = ParkingTicket.objects.for_user(request.user)

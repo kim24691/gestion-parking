@@ -1,5 +1,7 @@
 import datetime
+import os
 import random
+import secrets
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from parking_app.models import (
@@ -132,6 +134,10 @@ class Command(BaseCommand):
             )
 
         # 4. Comptes Utilisateurs (Administrateur & Agents de parking)
+        # Les mots de passe initiaux sont lus depuis l'environnement ou générés aléatoirement.
+        admin_pwd = os.environ.get('BJM_SEED_ADMIN_PASSWORD') or secrets.token_urlsafe(12)
+        agent_pwd = os.environ.get('BJM_SEED_AGENT_PASSWORD') or secrets.token_urlsafe(12)
+
         # Compte Super Administrateur
         admin_user, created = CustomUser.objects.get_or_create(
             username='admin',
@@ -147,9 +153,9 @@ class Command(BaseCommand):
             }
         )
         if created:
-            admin_user.set_password('admin123')
+            admin_user.set_password(admin_pwd)
             admin_user.save()
-            self.stdout.write(self.style.SUCCESS("  [User] Administrateur 'admin' créé (Mot de passe: admin123)"))
+            self.stdout.write(self.style.SUCCESS("  [User] Administrateur 'admin' créé."))
 
         # Compte Agent Rohero
         agent_rohero, created = CustomUser.objects.get_or_create(
@@ -165,9 +171,9 @@ class Command(BaseCommand):
             }
         )
         if created:
-            agent_rohero.set_password('agent123')
+            agent_rohero.set_password(agent_pwd)
             agent_rohero.save()
-            self.stdout.write(self.style.SUCCESS("  [User] Agent 'agent_rohero' créé (Mot de passe: agent123)"))
+            self.stdout.write(self.style.SUCCESS("  [User] Agent 'agent_rohero' créé."))
 
         # Compte Agent Centre-Ville
         agent_centre, created = CustomUser.objects.get_or_create(
@@ -183,9 +189,9 @@ class Command(BaseCommand):
             }
         )
         if created:
-            agent_centre.set_password('agent123')
+            agent_centre.set_password(agent_pwd)
             agent_centre.save()
-            self.stdout.write(self.style.SUCCESS("  [User] Agent 'agent_centre' créé (Mot de passe: agent123)"))
+            self.stdout.write(self.style.SUCCESS("  [User] Agent 'agent_centre' créé."))
 
         # Compte Contrôleur Général
         controleur, created = CustomUser.objects.get_or_create(
@@ -201,9 +207,9 @@ class Command(BaseCommand):
             }
         )
         if created:
-            controleur.set_password('agent123')
+            controleur.set_password(agent_pwd)
             controleur.save()
-            self.stdout.write(self.style.SUCCESS("  [User] Contrôleur 'controleur' créé (Mot de passe: agent123)"))
+            self.stdout.write(self.style.SUCCESS("  [User] Contrôleur 'controleur' créé."))
 
         # 5. Création de tickets réalistes récents et historiques
         now = timezone.now()
@@ -357,8 +363,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("  Tickets de test et historiques générés avec succès."))
 
         self.stdout.write(self.style.SUCCESS("== Initialisation des données de parking terminée avec succès ! =="))
-        self.stdout.write("Comptes créés pour les tests :")
-        self.stdout.write("  - Administrateur : admin / admin123")
-        self.stdout.write("  - Agent Rohero   : agent_rohero / agent123")
-        self.stdout.write("  - Agent Centre   : agent_centre / agent123")
-        self.stdout.write("  - Contrôleur     : controleur / agent123")
+        self.stdout.write(
+            "Pour définir des mots de passe initiaux personnalisés, utilisez BJM_SEED_ADMIN_PASSWORD / "
+            "BJM_SEED_AGENT_PASSWORD ou la commande 'python manage.py changepassword <username>'."
+        )

@@ -1,0 +1,20 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables d'environnement et secrets locaux
+.env
+.env.*
+docs/.acces_prive.local.md
+
+# Fichiers générés
+staticfiles/
+media/
+*.log
+.DS_Store

@@ -1,346 +1,200 @@
 {% load i18n static %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'fr' }}" data-bs-theme="light" data-theme="light">
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{% trans "Tableau de bord" %}{% endblock %} - {% trans "Mairie de Bujumbura" %}</title>
 
-    <!-- Script de Pré-chargement Immédiat du Thème (Zéro Scintillement / Anti-FOUC) -->
-    <script>
-        (function() {
-            try {
-                const saved = localStorage.getItem('bjm_parking_theme');
-                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const theme = saved ? saved : (prefersDark ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-bs-theme', theme);
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                console.warn('Impossible de charger le thème local :', e);
-            }
-        })();
-    </script>
-
-    <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- FontAwesome 6.5 Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <!-- Style Personnalisé Ergonomique & Responsive -->
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
-<body data-bs-theme="light" data-theme="light">
-    <!-- Lien d'évitement pour l'accessibilité au clavier (a11y) -->
+<body>
     <a href="#mainContent" class="skip-link">{% trans "Passer au contenu principal" %}</a>
 
     <div class="app-wrapper">
-        <!-- 1. BARRE LATÉRALE BUREAU (Desktop Sidebar >= 992px) -->
+        <!-- Barre latérale bureau (>= 992px) -->
         <aside class="sidebar d-none d-lg-block" aria-label="{% trans 'Menu Principal Bureau' %}">
             <div class="brand-box">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-3 bg-primary p-2 text-white shadow-sm">
-                        <i class="fa-solid fa-square-parking fa-2x"></i>
+                    <div class="brand-icon-box" aria-hidden="true">
+                        <i class="fa-solid fa-square-parking fa-lg"></i>
                     </div>
                     <div>
-                        <div class="fw-bold text-white fs-6 lh-sm">PARKING BUJUMBURA</div>
-                        <div class="small text-info opacity-75">{% trans "Mairie de Bujumbura" %} &bull; {% trans "Régie Municipale" %}</div>
+                        <div class="fw-bold text-white fs-6 lh-sm">RÉGIE DES PARKINGS</div>
+                        <div class="small text-white-50">{% trans "Mairie de Bujumbura" %}</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Profil Agent / Utilisateur connecté -->
             {% if request.user.is_authenticated %}
-            <div class="px-3 py-3 border-bottom border-secondary border-opacity-25 bg-black bg-opacity-25">
+            <div class="sidebar-user-box">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-circle bg-light text-dark fw-bold d-flex align-items-center justify-content-center shadow-sm" style="width: 38px; height: 38px;">
+                    <div class="sidebar-avatar" aria-hidden="true">
                         {{ request.user.username|slice:":2"|upper }}
                     </div>
                     <div class="overflow-hidden">
                         <div class="text-white text-truncate fw-semibold small">
                             {{ request.user.get_full_name|default:request.user.username }}
                         </div>
-                        <span class="badge {{ request.user.get_role_badge_class|default:'bg-primary' }} py-0 px-2" style="font-size: 0.7rem;">
+                        <div class="small text-white-50" style="font-size: 0.72rem;">
                             {{ request.user.get_role_display|default:request.user.role }}
-                        </span>
+                        </div>
                     </div>
                 </div>
                 {% if request.user.assigned_zone %}
-                <div class="mt-2 text-secondary small" style="font-size: 0.75rem;">
-                    <i class="fa-solid fa-location-crosshairs text-warning me-1"></i> {% trans "Zone" %} : <strong>{{ request.user.assigned_zone.name }}</strong>
+                <div class="mt-2 text-white-50 small" style="font-size: 0.75rem;">
+                    <i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i>
+                    {% trans "Zone" %} : <strong class="text-white">{{ request.user.assigned_zone.name }}</strong>
                 </div>
                 {% endif %}
             </div>
             {% endif %}
 
-            <!-- Navigation Desktop -->
-            <nav class="sidebar-nav">
-                <div class="nav-header">{% trans "Général" %}</div>
-                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                    <i class="fa-solid fa-gauge-high"></i>
-                    <span>{% trans "Tableau de bord" %}</span>
-                </a>
-
-                <div class="nav-header">{% trans "Stationnement" %}</div>
-                <a href="{% url 'ticket_entry' %}" class="nav-link text-warning fw-bold {% if request.resolver_match.url_name == 'ticket_entry' %}active{% endif %}">
-                    <i class="fa-solid fa-circle-plus text-warning"></i>
-                    <span>{% trans "Nouvelle Entrée" %}</span>
-                </a>
-                <a href="{% url 'ticket_list' %}" class="nav-link {% if 'ticket' in request.resolver_match.url_name and request.resolver_match.url_name != 'ticket_entry' %}active{% endif %}">
-                    <i class="fa-solid fa-ticket"></i>
-                    <span>{% trans "Tickets & Recherche" %}</span>
-                </a>
-
-                <div class="nav-header">{% trans "Infrastructures & Prix" %}</div>
-                <a href="{% url 'zone_list' %}" class="nav-link {% if 'zone' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                    <span>{% trans "Zones de Parking" %}</span>
-                </a>
-                <a href="{% url 'tariff_list' %}" class="nav-link {% if 'tariff' in request.resolver_match.url_name or 'vehicle' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="fa-solid fa-tags"></i>
-                    <span>{% trans "Grille Tarifaire (BIF)" %}</span>
-                </a>
-
-                <div class="nav-header">{% trans "Rapports & Audit" %}</div>
-                <a href="{% url 'reports_dashboard' %}" class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="fa-solid fa-chart-pie"></i>
-                    <span>{% trans "Rapports & Recettes" %}</span>
-                </a>
-                <a href="{% url 'audit_log_list' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_log_list' %}active{% endif %}">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <span>{% trans "Audit Trail (Historique)" %}</span>
-                </a>
-
-                {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
-                <div class="nav-header">{% trans "Administration" %}</div>
-                <a href="{% url 'user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="fa-solid fa-users-gear"></i>
-                    <span>{% trans "Gestion Utilisateurs" %}</span>
-                </a>
-                <a href="{% url 'admin:index' %}" class="nav-link" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-screwdriver-wrench"></i>
-                    <span>Django Admin</span>
-                </a>
-                {% endif %}
-
-                <div class="nav-header">{% trans "Mon Compte" %}</div>
-                <a href="{% url 'profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
-                    <i class="fa-solid fa-user-circle"></i>
-                    <span>{% trans "Mon Profil" %}</span>
-                </a>
-                <a href="{% url 'logout' %}" class="nav-link text-danger">
-                    <i class="fa-solid fa-right-from-bracket text-danger"></i>
-                    <span>{% trans "Déconnexion" %}</span>
-                </a>
-            </nav>
+            {% include 'parking_app/partials/_sidebar_nav.html' %}
         </aside>
 
-        <!-- 2. MENU OFFCANVAS RESPONSIVE (Tablettes & Smartphones < 992px) -->
-        <div class="offcanvas offcanvas-start mobile-offcanvas-sidebar text-white d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
-            <div class="offcanvas-header border-bottom border-secondary border-opacity-25 pb-3">
+        <!-- Menu offcanvas responsive (< 992px) -->
+        <div class="offcanvas offcanvas-start mobile-offcanvas-sidebar d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+            <div class="offcanvas-header border-bottom border-light border-opacity-10 pb-3">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-square-parking fa-2x text-primary"></i>
+                    <div class="brand-icon-box" aria-hidden="true">
+                        <i class="fa-solid fa-square-parking"></i>
+                    </div>
                     <div>
-                        <h6 class="offcanvas-title fw-bold text-white mb-0" id="mobileSidebarLabel">PARKING BUJUMBURA</h6>
-                        <div class="small text-info opacity-75" style="font-size: 0.72rem;">{% trans "Mairie de Bujumbura" %} &bull; {% trans "Régie Municipale" %}</div>
+                        <h6 class="offcanvas-title fw-bold text-white mb-0" id="mobileSidebarLabel">RÉGIE DES PARKINGS</h6>
+                        <div class="small text-white-50" style="font-size: 0.72rem;">{% trans "Mairie de Bujumbura" %}</div>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="{% trans 'Fermer' %}"></button>
             </div>
             <div class="offcanvas-body p-0">
                 {% if request.user.is_authenticated %}
-                <div class="px-3 py-3 border-bottom border-secondary border-opacity-25 bg-black bg-opacity-25">
+                <div class="sidebar-user-box">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="rounded-circle bg-light text-dark fw-bold d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                        <div class="sidebar-avatar" aria-hidden="true">
                             {{ request.user.username|slice:":2"|upper }}
                         </div>
                         <div>
                             <div class="text-white fw-semibold small">{{ request.user.get_full_name|default:request.user.username }}</div>
-                            <span class="badge {{ request.user.get_role_badge_class|default:'bg-primary' }} py-0 px-2" style="font-size: 0.68rem;">
+                            <div class="small text-white-50" style="font-size: 0.72rem;">
                                 {{ request.user.get_role_display|default:request.user.role }}
-                            </span>
+                                {% if request.user.assigned_zone %}&bull; {{ request.user.assigned_zone.name }}{% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
                 {% endif %}
 
-                <nav class="sidebar-nav">
-                    <div class="nav-header">{% trans "Général" %}</div>
-                    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                        <i class="fa-solid fa-gauge-high"></i>
-                        <span>{% trans "Tableau de bord" %}</span>
-                    </a>
-
-                    <div class="nav-header">{% trans "Stationnement" %}</div>
-                    <a href="{% url 'ticket_entry' %}" class="nav-link text-warning fw-bold {% if request.resolver_match.url_name == 'ticket_entry' %}active{% endif %}">
-                        <i class="fa-solid fa-circle-plus text-warning"></i>
-                        <span>{% trans "Nouvelle Entrée" %}</span>
-                    </a>
-                    <a href="{% url 'ticket_list' %}" class="nav-link {% if 'ticket' in request.resolver_match.url_name and request.resolver_match.url_name != 'ticket_entry' %}active{% endif %}">
-                        <i class="fa-solid fa-ticket"></i>
-                        <span>{% trans "Tickets & Recherche" %}</span>
-                    </a>
-
-                    <div class="nav-header">{% trans "Infrastructures & Prix" %}</div>
-                    <a href="{% url 'zone_list' %}" class="nav-link {% if 'zone' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="fa-solid fa-map-location-dot"></i>
-                        <span>{% trans "Zones de Parking" %}</span>
-                    </a>
-                    <a href="{% url 'tariff_list' %}" class="nav-link {% if 'tariff' in request.resolver_match.url_name or 'vehicle' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="fa-solid fa-tags"></i>
-                        <span>{% trans "Grille Tarifaire (BIF)" %}</span>
-                    </a>
-
-                    <div class="nav-header">{% trans "Rapports & Audit" %}</div>
-                    <a href="{% url 'reports_dashboard' %}" class="nav-link {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="fa-solid fa-chart-pie"></i>
-                        <span>{% trans "Rapports & Recettes" %}</span>
-                    </a>
-                    <a href="{% url 'audit_log_list' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_log_list' %}active{% endif %}">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span>{% trans "Audit Trail (Historique)" %}</span>
-                    </a>
-
-                    {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
-                    <div class="nav-header">{% trans "Administration" %}</div>
-                    <a href="{% url 'user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="fa-solid fa-users-gear"></i>
-                        <span>{% trans "Gestion Utilisateurs" %}</span>
-                    </a>
-                    {% endif %}
-
-                    <div class="nav-header">{% trans "Mon Compte" %}</div>
-                    <a href="{% url 'profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
-                        <i class="fa-solid fa-user-circle"></i>
-                        <span>{% trans "Mon Profil" %}</span>
-                    </a>
-                    <a href="{% url 'logout' %}" class="nav-link text-danger">
-                        <i class="fa-solid fa-right-from-bracket text-danger"></i>
-                        <span>{% trans "Déconnexion" %}</span>
-                    </a>
-                </nav>
+                {% include 'parking_app/partials/_sidebar_nav.html' %}
             </div>
         </div>
 
-        <!-- 3. ZONE PRINCIPALE DE CONTENU -->
+        <!-- Zone principale -->
         <div class="main-content">
-            <!-- Barre supérieure (Topbar) -->
             <header class="top-navbar d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2">
-                    <!-- Bouton Hamburger Mobile & Tablette -->
                     <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="{% trans 'Menu' %}">
-                        <i class="fa-solid fa-bars fs-5"></i>
+                        <i class="fa-solid fa-bars"></i>
                     </button>
 
-                    <!-- Titre Institutionnel -->
-                    <span class="badge bg-light text-dark border px-2 px-md-3 py-2 fs-6 shadow-sm">
-                        <i class="fa-solid fa-city text-primary me-1 me-md-2"></i>
-                        <strong>Bujumbura</strong><span class="d-none d-sm-inline">, Burundi</span>
+                    <span class="bjm-badge bjm-badge-subtle px-3 py-2">
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                        <strong>{{ CITY_NAME|default:"Mairie de Bujumbura" }}</strong>
                     </span>
-
-                    <!-- Disponibilité des places en direct (Masqué sur petit smartphone) -->
-                    <div class="d-none d-md-flex align-items-center gap-2">
-                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
-                            <i class="fa-solid fa-circle-check me-1"></i> {% trans "Places Libres" %} : <strong>{{ global_available_spots|default:"0" }}</strong>
-                        </span>
-                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1">
-                            <i class="fa-solid fa-car-side me-1"></i> {% trans "Places Occupées" %} : <strong>{{ global_occupied_spots|default:"0" }}</strong>
-                        </span>
-                    </div>
                 </div>
 
-                <!-- Contrôles à droite : Langue, Mode Sombre/Clair, CTA Rapide, Profil -->
                 <div class="d-flex align-items-center gap-2">
-                    <!-- A. Sélecteur de Langue (i18n Dropdown avec Formulaire Django) -->
+                    <!-- Sélecteur de langue i18n -->
                     <div class="dropdown">
                         <button class="lang-selector-btn dropdown-toggle" type="button" id="languageDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Changer de langue' %}">
-                            {% if LANGUAGE_CODE == 'rn' %}
-                                <span>🇧🇮</span> <span class="fw-bold">RN</span>
-                            {% elif LANGUAGE_CODE == 'en' %}
-                                <span>🇬🇧</span> <span class="fw-bold">EN</span>
-                            {% else %}
-                                <span>🇫🇷</span> <span class="fw-bold">FR</span>
-                            {% endif %}
+                            <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                            <span class="fw-bold text-uppercase">{{ LANGUAGE_CODE|default:"fr" }}</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="languageDropdown">
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border" aria-labelledby="languageDropdown">
                             <li><h6 class="dropdown-header">{% trans "Choisir la langue" %}</h6></li>
-                            <form action="{% url 'set_language' %}" method="post" id="langFormFr" class="m-0">
-                                {% csrf_token %}
-                                <input name="next" type="hidden" value="{{ request.get_full_path }}">
-                                <input name="language" type="hidden" value="fr">
-                                <li>
-                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'fr' %}active fw-bold{% endif %}">
-                                        <span>🇫🇷 Français</span>
-                                        {% if LANGUAGE_CODE == 'fr' %}<i class="fa-solid fa-check small"></i>{% endif %}
+                            <li>
+                                <form action="{% url 'set_language' %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                                    <input name="language" type="hidden" value="fr">
+                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'fr' %}active fw-bold{% endif %}" data-no-loading="true">
+                                        <span>Français</span>
+                                        {% if LANGUAGE_CODE == 'fr' %}<i class="fa-solid fa-check small" aria-hidden="true"></i>{% endif %}
                                     </button>
-                                </li>
-                            </form>
-                            <form action="{% url 'set_language' %}" method="post" id="langFormRn" class="m-0">
-                                {% csrf_token %}
-                                <input name="next" type="hidden" value="{{ request.get_full_path }}">
-                                <input name="language" type="hidden" value="rn">
-                                <li>
-                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'rn' %}active fw-bold{% endif %}">
-                                        <span>🇧🇮 Kirundi</span>
-                                        {% if LANGUAGE_CODE == 'rn' %}<i class="fa-solid fa-check small"></i>{% endif %}
+                                </form>
+                            </li>
+                            <li>
+                                <form action="{% url 'set_language' %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                                    <input name="language" type="hidden" value="rn">
+                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'rn' %}active fw-bold{% endif %}" data-no-loading="true">
+                                        <span>Kirundi</span>
+                                        {% if LANGUAGE_CODE == 'rn' %}<i class="fa-solid fa-check small" aria-hidden="true"></i>{% endif %}
                                     </button>
-                                </li>
-                            </form>
-                            <form action="{% url 'set_language' %}" method="post" id="langFormEn" class="m-0">
-                                {% csrf_token %}
-                                <input name="next" type="hidden" value="{{ request.get_full_path }}">
-                                <input name="language" type="hidden" value="en">
-                                <li>
-                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'en' %}active fw-bold{% endif %}">
-                                        <span>🇬🇧 English</span>
-                                        {% if LANGUAGE_CODE == 'en' %}<i class="fa-solid fa-check small"></i>{% endif %}
+                                </form>
+                            </li>
+                            <li>
+                                <form action="{% url 'set_language' %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                                    <input name="language" type="hidden" value="en">
+                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2 {% if LANGUAGE_CODE == 'en' %}active fw-bold{% endif %}" data-no-loading="true">
+                                        <span>English</span>
+                                        {% if LANGUAGE_CODE == 'en' %}<i class="fa-solid fa-check small" aria-hidden="true"></i>{% endif %}
                                     </button>
-                                </li>
-                            </form>
+                                </form>
+                            </li>
                         </ul>
                     </div>
 
-                    <!-- B. Bouton Toggle Thème Sombre / Clair (Dark / Light) -->
-                    <button class="theme-toggle-btn" type="button" aria-label="{% trans 'Mode Sombre' %}" title="{% trans 'Mode Sombre' %}">
-                        <i class="theme-icon fa-solid fa-moon"></i>
-                    </button>
-
-                    <!-- C. Bouton Enregistrer Entrée Rapide (Grand écran) -->
-                    <a href="{% url 'ticket_entry' %}" class="btn btn-cta-entry btn-sm shadow-sm d-none d-sm-inline-flex">
-                        <i class="fa-solid fa-circle-plus"></i>
+                    <a href="{% url 'ticket_entry' %}" class="btn btn-primary btn-sm d-none d-sm-inline-flex">
+                        <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
                         <span class="d-none d-md-inline">{% trans "Nouvelle Entrée" %}</span>
                     </a>
 
-                    <!-- D. Menu Profil / Utilisateur -->
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fa-solid fa-user me-1"></i>
+                            <i class="fa-solid fa-user" aria-hidden="true"></i>
                             <span class="d-none d-sm-inline">{{ request.user.username }}</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
                             <li><h6 class="dropdown-header">{{ request.user.get_full_name|default:request.user.username }}</h6></li>
-                            <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fa-solid fa-id-badge me-2"></i>{% trans "Mon Profil" %}</a></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'profile' %}">
+                                    <i class="fa-solid fa-id-badge me-2" aria-hidden="true"></i>{% trans "Mon Profil" %}
+                                </a>
+                            </li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="fa-solid fa-right-from-bracket me-2"></i>{% trans "Déconnexion" %}</a></li>
+                            <li>
+                                <form method="post" action="{% url 'logout' %}" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-navy fw-semibold" data-no-loading="true">
+                                        <i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>{% trans "Déconnexion" %}
+                                    </button>
+                                </form>
+                            </li>
                         </ul>
                     </div>
                 </div>
             </header>
 
-            <!-- Corps de la Page -->
             <main class="content-body" id="mainContent">
-                <!-- Notifications Flash -->
                 {% if messages %}
-                <div class="messages-container mb-4">
+                <div class="messages-container mb-4" aria-live="polite">
                     {% for message in messages %}
-                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
-                        {% if message.tags == 'success' %}
-                            <i class="fa-solid fa-circle-check text-success me-2 fs-5"></i>
-                        {% elif message.tags == 'error' or message.tags == 'danger' %}
-                            <i class="fa-solid fa-triangle-exclamation text-danger me-2 fs-5"></i>
-                        {% elif message.tags == 'warning' %}
-                            <i class="fa-solid fa-circle-exclamation text-warning me-2 fs-5"></i>
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm d-flex align-items-center" role="alert">
+                        {% if 'success' in message.tags %}
+                            <i class="fa-solid fa-circle-check text-navy me-2 fs-5" aria-hidden="true"></i>
+                        {% elif 'error' in message.tags or 'danger' in message.tags %}
+                            <i class="fa-solid fa-triangle-exclamation text-navy me-2 fs-5" aria-hidden="true"></i>
+                        {% elif 'warning' in message.tags %}
+                            <i class="fa-solid fa-circle-exclamation text-navy me-2 fs-5" aria-hidden="true"></i>
                         {% else %}
-                            <i class="fa-solid fa-circle-info text-info me-2 fs-5"></i>
+                            <i class="fa-solid fa-circle-info text-navy me-2 fs-5" aria-hidden="true"></i>
                         {% endif %}
                         <span>{{ message }}</span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Fermer' %}"></button>
@@ -352,52 +206,43 @@
                 {% block content %}{% endblock %}
             </main>
 
-            <!-- Pied de page officiel & académique -->
             <footer class="bg-white border-top py-3 px-4 text-center text-muted small mt-auto no-print">
                 <div class="container-fluid d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
                     <div>
-                        <strong>{{ CITY_NAME|default:"Mairie de Bujumbura" }}</strong> &copy; {{ CURRENT_YEAR|default:"2026" }} &bull; {% trans "Régie des Parkings Publics Municipaux" %}
+                        <strong class="text-navy">{{ CITY_NAME|default:"Mairie de Bujumbura" }}</strong> &copy; {{ CURRENT_YEAR|default:"2026" }} &bull; {% trans "Régie des Parkings Publics Municipaux" %}
                     </div>
                     <div class="text-secondary">
-                        <i class="fa-solid fa-shield-halved me-1 text-primary"></i> {% trans "Système Municipal Sécurisé d'Encaissement" %}
+                        <i class="fa-solid fa-shield-halved me-1 text-navy" aria-hidden="true"></i> {% trans "Système Municipal Sécurisé d'Encaissement" %}
                     </div>
                 </div>
             </footer>
         </div>
     </div>
 
-    <!-- 4. BARRE D'ACTIONS RAPIDES BASSE (Mobile Field Agent Bottom Bar < 992px) -->
+    <!-- Barre tactile mobile (< 992px) -->
     <nav class="mobile-bottom-bar d-lg-none no-print" aria-label="{% trans 'Barre tactile agent' %}">
         <a href="{% url 'dashboard' %}" class="bar-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-            <i class="fa-solid fa-gauge-high"></i>
+            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
             <span>{% trans "Accueil" %}</span>
         </a>
         <a href="{% url 'ticket_list' %}" class="bar-item {% if 'ticket' in request.resolver_match.url_name and request.resolver_match.url_name != 'ticket_entry' %}active{% endif %}">
-            <i class="fa-solid fa-ticket"></i>
+            <i class="fa-solid fa-ticket" aria-hidden="true"></i>
             <span>{% trans "Tickets" %}</span>
         </a>
-
-        <!-- Bouton FAB Central : Nouvelle Entrée au bout du pouce -->
         <a href="{% url 'ticket_entry' %}" class="bar-fab-entry" aria-label="{% trans 'Nouvelle Entrée' %}" title="{% trans 'Nouvelle Entrée' %}">
-            <i class="fa-solid fa-plus"></i>
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
         </a>
-
-        <button type="button" class="bar-item theme-toggle-btn" aria-label="{% trans 'Basculer Thème' %}">
-            <i class="theme-icon fa-solid fa-moon"></i>
-            <span>{% trans "Thème" %}</span>
-        </button>
-
+        <a href="{% url 'zone_list' %}" class="bar-item {% if 'zone' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+            <span>{% trans "Zones" %}</span>
+        </a>
         <button type="button" class="bar-item" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="{% trans 'Menu' %}">
-            <i class="fa-solid fa-bars"></i>
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
             <span>{% trans "Menu" %}</span>
         </button>
     </nav>
 
-    <!-- Bootstrap 5.3 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Script de gestion du Thème Sombre / Clair -->
-    <script src="{% static 'js/theme.js' %}"></script>
-    <!-- Script Ergonomie Terrain & Validation Temps Réel -->
     <script src="{% static 'js/agent-ux.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>

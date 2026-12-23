@@ -5,35 +5,32 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-6">
-        <!-- Boutons de commande d'impression (masqués lors du print) -->
         <div class="d-flex justify-content-between align-items-center mb-3 no-print">
             <a href="{% url 'ticket_detail' ticket.pk %}" class="btn btn-outline-secondary">
-                <i class="fa-solid fa-arrow-left me-1"></i> Retour au Ticket
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Retour au Ticket
             </a>
             <div class="d-flex gap-2">
-                <button onclick="window.print()" class="btn btn-primary fw-bold shadow-sm">
-                    <i class="fa-solid fa-print me-1"></i> Imprimer Reçu
+                <button type="button" onclick="window.print()" class="btn btn-primary">
+                    <i class="fa-solid fa-print me-1" aria-hidden="true"></i>Imprimer Reçu
                 </button>
-                <a href="{% url 'ticket_pdf' ticket.pk %}" class="btn btn-danger fw-bold shadow-sm">
-                    <i class="fa-solid fa-file-pdf me-1"></i> Télécharger PDF
+                <a href="{% url 'ticket_pdf' ticket.pk %}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-file-pdf me-1" aria-hidden="true"></i>Télécharger PDF
                 </a>
             </div>
         </div>
 
-        <!-- Boîte de Reçu Thermique / Reçu Officiel -->
         <div class="receipt-box">
             <div class="receipt-header">
                 <div class="fw-bold small text-muted">RÉPUBLIQUE DU BURUNDI</div>
-                <h5 class="fw-bold text-dark mb-0">MAIRIE DE BUJUMBURA</h5>
+                <h5 class="fw-bold text-navy mb-0">MAIRIE DE BUJUMBURA</h5>
                 <div class="small text-secondary">Régie des Parkings Publics Municipaux</div>
-                <div class="badge bg-light text-dark border mt-1">Direction des Services Financiers Municipaux</div>
+                <div class="bjm-badge bjm-badge-subtle mt-1">Direction des Services Financiers Municipaux</div>
             </div>
 
-            <!-- N° Ticket & Plaque -->
             <div class="text-center my-3">
                 <div class="small text-muted">TICKET OFFICIEL DE STATIONNEMENT</div>
-                <div class="fw-bold fs-6 text-primary">N° {{ ticket.ticket_number }}</div>
-                <div class="badge bg-dark text-white font-monospace fs-4 px-3 py-2 my-2 shadow-sm">
+                <div class="fw-bold fs-6 text-navy">N° {{ ticket.ticket_number }}</div>
+                <div class="plate-badge fs-4 px-3 py-2 my-2">
                     {{ ticket.plate_number }}
                 </div>
             </div>
@@ -57,7 +54,7 @@
                     <strong>{{ ticket.exit_time|date:"d/m/Y H:i" }}</strong>
                 </div>
                 <div class="d-flex justify-content-between py-1">
-                    <span class="text-muted">Durée Billetée :</span>
+                    <span class="text-muted">Durée Facturée :</span>
                     <strong>{{ ticket.formatted_duration }}</strong>
                 </div>
                 <div class="d-flex justify-content-between py-1">
@@ -65,8 +62,8 @@
                     <strong>{{ ticket.parking_fee|floatformat:0 }} BIF</strong>
                 </div>
                 {% if ticket.has_infraction %}
-                <div class="d-flex justify-content-between py-1 text-danger">
-                    <span><strong>Amende Infraction :</strong></span>
+                <div class="d-flex justify-content-between py-1 text-navy">
+                    <span><strong>[!] Amende Infraction :</strong></span>
                     <strong>+{{ ticket.infraction_fine|floatformat:0 }} BIF</strong>
                 </div>
                 <div class="d-flex justify-content-between py-1 text-muted" style="font-size: 0.75rem;">
@@ -81,18 +78,17 @@
                 {% endif %}
             </div>
 
-            <!-- Montant -->
             <div class="text-center my-3 p-2 bg-light rounded border">
                 {% if ticket.status == 'PAYE' %}
                 <div class="small text-muted">MONTANT TOTAL ENCAISSÉ</div>
-                <div class="display-6 fw-bold text-success">
+                <div class="display-6 fw-bold text-navy">
                     {{ ticket.amount_paid|floatformat:0 }} <span class="fs-6">BIF</span>
                 </div>
                 <div class="small text-muted mt-1">
                     Perçu par : {{ ticket.closed_by.get_full_name|default:ticket.closed_by.username|default:"Agent de Caisse" }}
                 </div>
                 {% else %}
-                <div class="small text-primary fw-bold">EN COURS DE STATIONNEMENT</div>
+                <div class="small text-navy fw-bold">EN COURS DE STATIONNEMENT</div>
                 <div class="small text-muted">
                     Tarif horaire de base : {{ ticket.vehicle_type.default_hourly_rate|floatformat:0 }} BIF/h
                 </div>
@@ -102,17 +98,13 @@
                 {% endif %}
             </div>
 
-            <!-- Faux Code-barres pour simulation réaliste -->
-            <div class="text-center my-3">
-                <div style="font-family: 'Courier New', monospace; letter-spacing: 4px; font-size: 1.1rem; font-weight: bold; background: #000; color: #fff; display: inline-block; padding: 2px 14px;">
-                    |||| ||| ||||| || ||||
-                </div>
-                <div class="small text-muted" style="font-size: 0.65rem;">{{ ticket.ticket_number }}</div>
+            <div class="text-center my-2">
+                <div class="font-monospace small text-muted">REF : {{ ticket.ticket_number }}</div>
             </div>
 
             <div class="receipt-footer">
                 Conservez ce reçu. Il doit être présenté lors de la sortie du parking.
-                Tout stationnement non déclaré fera l'objet d'un remorquage conformément aux arrêtés municipaux de la Ville de Bujumbura.
+                Tout stationnement non déclaré fera l'objet d'une pénalité conformément aux arrêtés municipaux de la Ville de Bujumbura.
             </div>
         </div>
     </div>

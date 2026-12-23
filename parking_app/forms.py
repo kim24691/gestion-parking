@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from .models import CustomUser, ParkingZone, VehicleType, Tariff, ParkingTicket
 
 class BootstrapFormMixin:
@@ -17,15 +19,38 @@ class BootstrapFormMixin:
 
 
 class UserLoginForm(BootstrapFormMixin, AuthenticationForm):
-    """Formulaire de connexion personnalisé"""
+    """
+    Formulaire d'authentification municipal acceptant un nom d'utilisateur ou un matricule.
+    Utilise un message d'erreur générique pour éviter l'énumération des comptes.
+    """
+    error_messages = {
+        'invalid_login': (
+            "Identifiant ou mot de passe incorrect. Veuillez vérifier vos informations de connexion."
+        ),
+        'inactive': (
+            "Identifiant ou mot de passe incorrect. Veuillez vérifier vos informations de connexion."
+        ),
+    }
+
     username = forms.CharField(
-        label="Nom d'utilisateur ou Matricule",
-        widget=forms.TextInput(attrs={'placeholder': 'Ex: agent1 ou admin', 'autofocus': True})
+        label="Identifiant ou Matricule",
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Identifiant ou matricule',
+            'autocomplete': 'username',
+            'autofocus': True,
+        })
     )
     password = forms.CharField(
         label="Mot de passe",
-        widget=forms.PasswordInput(attrs={'placeholder': '••••••••'})
+        widget=forms.PasswordInput(attrs={
+            'placeholder': 'Mot de passe',
+            'autocomplete': 'current-password',
+        })
     )
+
+    def clean_username(self):
+        """Supprime les espaces superflus autour de l'identifiant saisi."""
+        return (self.cleaned_data.get('username') or '').strip()
 
 
 class CustomUserCreationForm(BootstrapFormMixin, forms.ModelForm):
@@ -46,15 +71,22 @@ class CustomUserCreationForm(BootstrapFormMixin, forms.ModelForm):
             'role', 'badge_id', 'phone', 'assigned_zone', 'is_active'
         ]
         widgets = {
-            'username': forms.TextInput(attrs={'placeholder': 'Nom d' + "'" + 'utilisateur unique'}),
+            'username': forms.TextInput(attrs={'placeholder': "Nom d'utilisateur unique"}),
             'badge_id': forms.TextInput(attrs={'placeholder': 'Ex: AGT-BJM-001'}),
             'phone': forms.TextInput(attrs={'placeholder': 'Ex: +257 79 123 456'}),
         }
+
+    def clean_badge_id(self):
+        """Normalise le matricule en majuscules et convertit une chaîne vide en None."""
+        badge = (self.cleaned_data.get('badge_id') or '').strip().upper()
+        return badge or None
 
     def clean(self):
         cleaned_data = super().clean()
         p1 = cleaned_data.get('password')
         p2 = cleaned_data.get('confirm_password')
+        if p1:
+            validate_password(p1)
         if p1 and p2 and p1 != p2:
             self.add_error('confirm_password', "Les deux mots de passe ne correspondent pas.")
         return cleaned_data
@@ -81,6 +113,18 @@ class CustomUserUpdateForm(BootstrapFormMixin, forms.ModelForm):
             'username', 'first_name', 'last_name', 'email',
             'role', 'badge_id', 'phone', 'assigned_zone', 'is_active'
         ]
+
+    def clean_badge_id(self):
+        """Normalise le matricule en majuscules et convertit une chaîne vide en None."""
+        badge = (self.cleaned_data.get('badge_id') or '').strip().upper()
+        return badge or None
+
+    def clean_new_password(self):
+        """Valide la robustesse du nouveau mot de passe s'il est renseigné."""
+        new_pwd = self.cleaned_data.get('new_password')
+        if new_pwd:
+            validate_password(new_pwd, user=self.instance)
+        return new_pwd
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -176,9 +220,10 @@ class TicketEntryForm(BootstrapFormMixin, forms.ModelForm):
             is_active=True
         ).first()
         if active_ticket:
+            local_entry = timezone.localtime(active_ticket.entry_time)
             raise ValidationError(
                 f"Ce véhicule ({plate}) est déjà enregistré comme stationné dans la zone "
-                f"'{active_ticket.zone.name}' depuis le {active_ticket.entry_time.strftime('%d/%m/%Y %H:%M')} (Ticket N° {active_ticket.ticket_number})."
+                f"'{active_ticket.zone.name}' depuis le {local_entry.strftime('%d/%m/%Y %H:%M')} (Ticket N° {active_ticket.ticket_number})."
             )
         return plate
 
@@ -213,8 +258,9 @@ class TicketCheckoutForm(BootstrapFormMixin, forms.Form):
     amount_paid = forms.DecimalField(
         max_digits=12,
         decimal_places=0,
+        min_value=0,
         label="Montant perçu (BIF)",
-        widget=forms.NumberInput(attrs={'class': 'form-control form-control-lg fw-bold text-success'})
+        widget=forms.NumberInput(attrs={'class': 'form-control form-control-lg fw-bold', 'min': '0'})
     )
 
     # --- Section Infraction / Amende ---

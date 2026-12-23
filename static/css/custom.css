@@ -1,171 +1,159 @@
 /* ==========================================================================
-   STYLE OFFICIEL - GESTION DU PARKING PUBLIC DE LA MAIRIE DE BUJUMBURA
-   Système de Facturation & Supervision Municipale (Burundi)
-   Version 3.0 : Ergonomie Terrain (Field Agent IHM), Mobile-First,
-                 Thèmes Clair/Sombre Globaux & Persistants, i18n
+   DESIGN SYSTEM OFFICIEL — RÉGIE DES PARKINGS DE BUJUMBURA
+   Identité visuelle institutionnelle à deux couleurs principales :
+   - Bleu foncé (--bjm-navy) : couleur principale
+   - Blanc (--bjm-white) : couleur secondaire
+   - Gris neutre : bordures, textes secondaires et séparations
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. VARIABLES CSS (CUSTOM PROPERTIES) - THÈME CLAIR (DÉFAUT)
-   -------------------------------------------------------------------------- */
-:root,
-[data-bs-theme="light"],
-[data-theme="light"] {
-  /* Couleurs d'accent et identité Mairie de Bujumbura */
-  --bjm-primary: #1e3a8a;          /* Bleu officiel Mairie */
-  --bjm-primary-hover: #172554;
-  --bjm-primary-light: #3b82f6;
-  --bjm-primary-subtle: #eff6ff;
+:root {
+  /* Couleurs principales */
+  --bjm-navy: #0F294A;
+  --bjm-navy-hover: #0A1D36;
+  --bjm-navy-active: #173B68;
+  --bjm-navy-tint: #EFF3F8;
+  --bjm-white: #FFFFFF;
 
-  --bjm-success: #059669;          /* Vert validation / Entrée véhicule */
-  --bjm-success-hover: #047857;
-  --bjm-success-subtle: #ecfdf5;
+  /* Gris neutres (surfaces, bordures, typographie) */
+  --bjm-bg: #F8FAFC;
+  --bjm-surface: #FFFFFF;
+  --bjm-surface-muted: #F1F5F9;
+  --bjm-border: #E2E8F0;
+  --bjm-border-strong: #CBD5E1;
+  --bjm-text: #0F172A;
+  --bjm-text-secondary: #475569;
+  --bjm-text-muted: #64748B;
 
-  --bjm-warning: #d97706;          /* Ambre officiel / Sortie & Encaissement BIF */
-  --bjm-warning-hover: #b45309;
-  --bjm-warning-subtle: #fffbeb;
+  /* Dimensions & Ombres */
+  --bjm-sidebar-width: 264px;
+  --bjm-radius-sm: 0.375rem;
+  --bjm-radius-md: 0.5rem;
+  --bjm-radius-lg: 0.75rem;
+  --bjm-shadow-sm: 0 1px 2px rgba(15, 41, 74, 0.05);
+  --bjm-shadow-md: 0 4px 10px rgba(15, 41, 74, 0.08);
+  --bjm-shadow-lg: 0 12px 28px rgba(15, 41, 74, 0.14);
 
-  --bjm-danger: #dc2626;           /* Rouge alerte / Dépassement horaire */
-  --bjm-danger-hover: #b91c1c;
-  --bjm-danger-subtle: #fef2f2;
-
-  --bjm-info: #0284c7;
-  --bjm-info-subtle: #f0f9ff;
-
-  /* Surfaces & Fonds (Thème Clair) */
-  --bjm-bg-body: #f8fafc;
-  --bjm-surface: #ffffff;
-  --bjm-surface-alt: #f1f5f9;
-  --bjm-surface-card: #ffffff;
-  --bjm-surface-hover: #f1f5f9;
-
-  /* Typographie & Contraste WCAG */
-  --bjm-text: #0f172a;
-  --bjm-text-muted: #64748b;
-  --bjm-text-subtle: #94a3b8;
-  --bjm-text-inverse: #ffffff;
-
-  /* Bordures & Séparateurs */
-  --bjm-border: #e2e8f0;
-  --bjm-border-strong: #cbd5e1;
-  --bjm-card-border: #e2e8f0;
-
-  /* Éléments de structure */
-  --bjm-topbar-bg: #ffffff;
-  --bjm-sidebar-bg: linear-gradient(180deg, #0f2744 0%, #0a192f 100%);
-  --bjm-bottom-bar-bg: #ffffff;
-  --sidebar-width: 270px;
-
-  /* Formulaires & Tableaux */
-  --bjm-input-bg: #ffffff;
-  --bjm-input-border: #cbd5e1;
-  --bjm-table-header-bg: #f8fafc;
-  --bjm-table-hover: rgba(30, 58, 138, 0.03);
-
-  /* Ombres portées douces */
-  --bjm-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --bjm-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --bjm-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  /* Surcharge des variables Bootstrap 5 pour cohérence stricte */
+  --bs-primary: #0F294A;
+  --bs-primary-rgb: 15, 41, 74;
+  --bs-link-color: #0F294A;
+  --bs-link-hover-color: #0A1D36;
+  --bs-body-bg: #F8FAFC;
+  --bs-body-color: #0F172A;
+  --bs-border-color: #E2E8F0;
 }
 
 /* --------------------------------------------------------------------------
-   2. VARIABLES CSS (CUSTOM PROPERTIES) - THÈME SOMBRE (DARK MODE)
+   1. BASE & ACCESSIBILITÉ
    -------------------------------------------------------------------------- */
-[data-bs-theme="dark"],
-[data-theme="dark"] {
-  /* Couleurs ajustées pour contraste optimal en basse luminosité */
-  --bjm-primary: #3b82f6;
-  --bjm-primary-hover: #60a5fa;
-  --bjm-primary-light: #93c5fd;
-  --bjm-primary-subtle: rgba(59, 130, 246, 0.15);
-
-  --bjm-success: #10b981;
-  --bjm-success-hover: #34d399;
-  --bjm-success-subtle: rgba(16, 185, 129, 0.15);
-
-  --bjm-warning: #f59e0b;
-  --bjm-warning-hover: #fbbf24;
-  --bjm-warning-subtle: rgba(245, 158, 11, 0.15);
-
-  --bjm-danger: #ef4444;
-  --bjm-danger-hover: #f87171;
-  --bjm-danger-subtle: rgba(239, 68, 68, 0.15);
-
-  --bjm-info: #38bdf8;
-  --bjm-info-subtle: rgba(56, 189, 248, 0.15);
-
-  /* Surfaces & Fonds (Thème Sombre reposant) */
-  --bjm-bg-body: #0b1329;          /* Bleu nuit profond */
-  --bjm-surface: #131f37;
-  --bjm-surface-alt: #1a2948;
-  --bjm-surface-card: #131f37;
-  --bjm-surface-hover: #1e2e4f;
-
-  /* Typographie & Contraste WCAG */
-  --bjm-text: #f8fafc;
-  --bjm-text-muted: #94a3b8;
-  --bjm-text-subtle: #64748b;
-  --bjm-text-inverse: #0f172a;
-
-  /* Bordures */
-  --bjm-border: #1e2e4f;
-  --bjm-border-strong: #2c426e;
-  --bjm-card-border: #1e2e4f;
-
-  /* Éléments de structure */
-  --bjm-topbar-bg: #131f37;
-  --bjm-sidebar-bg: linear-gradient(180deg, #070e1c 0%, #040912 100%);
-  --bjm-bottom-bar-bg: #131f37;
-
-  /* Formulaires & Tableaux */
-  --bjm-input-bg: #0f172a;
-  --bjm-input-border: #2c426e;
-  --bjm-table-header-bg: #1a2948;
-  --bjm-table-hover: rgba(255, 255, 255, 0.04);
-
-  /* Ombres adaptées */
-  --bjm-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --bjm-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
-  --bjm-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6);
-}
-
-/* --------------------------------------------------------------------------
-   3. STYLES GÉNÉRAUX & TRANSITIONS
-   -------------------------------------------------------------------------- */
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  background-color: var(--bjm-bg-body);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background-color: var(--bjm-bg);
   color: var(--bjm-text);
   min-height: 100vh;
   margin: 0;
-  transition: background-color 0.25s ease, color 0.25s ease;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Liens d'évitement pour l'accessibilité au clavier (a11y) */
 .skip-link {
   position: absolute;
-  top: -40px;
-  left: 10px;
-  background: var(--bjm-primary);
-  color: #ffffff;
+  top: -48px;
+  left: 12px;
+  background: var(--bjm-navy);
+  color: var(--bjm-white);
   padding: 8px 16px;
   z-index: 9999;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--bjm-radius-sm);
+  font-weight: 600;
   transition: top 0.2s ease;
 }
 
 .skip-link:focus {
-  top: 10px;
+  top: 12px;
+  color: var(--bjm-white);
 }
 
-/* Structure globale */
+/* --------------------------------------------------------------------------
+   2. PAGE DE CONNEXION INSTITUTIONNELLE
+   -------------------------------------------------------------------------- */
+.login-page {
+  min-height: 100vh;
+  background-color: var(--bjm-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--bjm-white);
+  border: 1px solid var(--bjm-border-strong);
+  border-radius: var(--bjm-radius-lg);
+  box-shadow: var(--bjm-shadow-lg);
+  overflow: hidden;
+}
+
+.login-card-header {
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
+  padding: 2rem 1.75rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.login-logo-wrap {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 0.85rem;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bjm-white);
+}
+
+.login-card-body {
+  padding: 1.75rem;
+  background-color: var(--bjm-white);
+}
+
+.login-notice {
+  border-top: 1px solid var(--bjm-border);
+  padding-top: 1rem;
+  margin-top: 1.25rem;
+  font-size: 0.78rem;
+  color: var(--bjm-text-muted);
+  text-align: center;
+}
+
+.password-toggle-btn {
+  border-color: var(--bjm-border-strong);
+  background-color: var(--bjm-surface-muted);
+  color: var(--bjm-navy);
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn:focus {
+  background-color: var(--bjm-navy-tint);
+  border-color: var(--bjm-navy);
+  color: var(--bjm-navy);
+}
+
+/* --------------------------------------------------------------------------
+   3. ARCHITECTURE DU LAYOUT (SIDEBAR + TOPBAR + CONTENU)
+   -------------------------------------------------------------------------- */
 .app-wrapper {
   display: flex;
   min-height: 100vh;
@@ -178,115 +166,146 @@ body {
   flex-direction: column;
   min-width: 0;
   width: 100%;
-  transition: margin-left 0.25s ease;
 }
 
-/* --------------------------------------------------------------------------
-   4. NAVIGATION LATÉRALE (SIDEBAR DESKTOP >= 992px)
-   -------------------------------------------------------------------------- */
 .sidebar {
-  width: var(--sidebar-width);
-  background: var(--bjm-sidebar-bg);
-  color: #f8fafc;
+  width: var(--bjm-sidebar-width);
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
   flex-shrink: 0;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.15);
   z-index: 1020;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .sidebar::-webkit-scrollbar {
   width: 5px;
 }
+
 .sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   border-radius: 4px;
 }
 
 .mobile-offcanvas-sidebar {
-  width: var(--sidebar-width) !important;
-  background: var(--bjm-sidebar-bg) !important;
-  color: #f8fafc;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  width: var(--bjm-sidebar-width) !important;
+  background-color: var(--bjm-navy) !important;
+  color: var(--bjm-white);
 }
 
 .brand-box {
-  padding: 1.25rem 1.25rem 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(0, 0, 0, 0.15);
+  padding: 1.2rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--bjm-radius-md);
+  background-color: var(--bjm-white);
+  color: var(--bjm-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-user-box {
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.sidebar-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--bjm-white);
+  color: var(--bjm-navy);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .sidebar-nav {
-  padding: 0.75rem 0;
+  padding: 0.65rem 0 1.25rem;
 }
 
 .sidebar-nav .nav-header {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #94a3b8;
-  padding: 0.75rem 1.25rem 0.35rem 1.25rem;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 0.85rem 1.25rem 0.3rem;
 }
 
-.sidebar-nav .nav-link {
+.sidebar-nav .nav-link,
+.sidebar-nav .nav-link-btn {
   display: flex;
   align-items: center;
-  color: #cbd5e1;
-  padding: 0.65rem 1.25rem;
-  font-size: 0.92rem;
+  width: 100%;
+  color: rgba(255, 255, 255, 0.82);
+  padding: 0.62rem 1.25rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  transition: all 0.2s ease-in-out;
+  border: none;
   border-left: 3px solid transparent;
-  min-height: 44px;
+  background: transparent;
+  min-height: 42px;
   text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.sidebar-nav .nav-link i {
-  width: 1.5rem;
-  font-size: 1.1rem;
+.sidebar-nav .nav-link i,
+.sidebar-nav .nav-link-btn i {
+  width: 1.4rem;
+  font-size: 1rem;
   margin-right: 0.65rem;
   text-align: center;
-  color: #93c5fd;
-  transition: transform 0.2s;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-.sidebar-nav .nav-link:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-  border-left-color: #38bdf8;
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link-btn:hover {
+  color: var(--bjm-white);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-left-color: var(--bjm-white);
 }
 
-.sidebar-nav .nav-link:hover i {
-  transform: scale(1.15);
-  color: #38bdf8;
+.sidebar-nav .nav-link:hover i,
+.sidebar-nav .nav-link-btn:hover i {
+  color: var(--bjm-white);
 }
 
 .sidebar-nav .nav-link.active {
-  color: #ffffff;
-  background: rgba(37, 99, 235, 0.25);
-  border-left-color: #38bdf8;
-  font-weight: 600;
+  color: var(--bjm-navy);
+  background-color: var(--bjm-white);
+  border-left-color: var(--bjm-white);
+  font-weight: 700;
 }
 
 .sidebar-nav .nav-link.active i {
-  color: #38bdf8;
+  color: var(--bjm-navy);
 }
 
-/* --------------------------------------------------------------------------
-   5. NAVIGATION SUPÉRIEURE (TOPBAR)
-   -------------------------------------------------------------------------- */
+/* Topbar */
 .top-navbar {
-  background-color: var(--bjm-topbar-bg);
+  background-color: var(--bjm-white);
   border-bottom: 1px solid var(--bjm-border);
-  padding: 0.65rem 1.25rem;
+  padding: 0.65rem 1.5rem;
   box-shadow: var(--bjm-shadow-sm);
   position: sticky;
   top: 0;
   z-index: 1010;
-  transition: background-color 0.25s, border-color 0.25s;
 }
 
 .content-body {
@@ -295,27 +314,28 @@ body {
 }
 
 @media (max-width: 991.98px) {
+  .top-navbar {
+    padding: 0.65rem 1rem;
+  }
   .content-body {
-    padding: 1rem 0.75rem 5.5rem 0.75rem; /* Espace pour la barre tactile basse */
+    padding: 1rem 0.75rem 5.5rem;
   }
 }
 
-/* --------------------------------------------------------------------------
-   6. BARRE D'ACTIONS RAPIDES BASSE (MOBILE FIELD AGENT BOTTOM BAR < 992px)
-   -------------------------------------------------------------------------- */
+/* Barre mobile basse */
 .mobile-bottom-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   height: 64px;
-  background-color: var(--bjm-bottom-bar-bg);
-  border-top: 1px solid var(--bjm-border);
+  background-color: var(--bjm-white);
+  border-top: 1px solid var(--bjm-border-strong);
   display: flex;
   align-items: center;
   justify-content: space-around;
   z-index: 1030;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 12px rgba(15, 41, 74, 0.08);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -330,242 +350,292 @@ body {
   font-weight: 600;
   padding: 6px 12px;
   min-width: 58px;
-  border-radius: 8px;
-  transition: all 0.15s ease;
+  border-radius: var(--bjm-radius-md);
   background: transparent;
   border: none;
 }
 
 .mobile-bottom-bar .bar-item i {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   margin-bottom: 2px;
-  transition: transform 0.15s ease;
 }
 
 .mobile-bottom-bar .bar-item.active,
 .mobile-bottom-bar .bar-item:hover {
-  color: var(--bjm-primary);
+  color: var(--bjm-navy);
 }
 
-.mobile-bottom-bar .bar-item.active i {
-  transform: translateY(-2px);
-}
-
-/* Bouton d'Entrée Flottant au centre du pouce (FAB Field Agent) */
 .mobile-bottom-bar .bar-fab-entry {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--bjm-success) 0%, #047857 100%);
-  color: #ffffff !important;
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white) !important;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.4);
-  transform: translateY(-16px);
-  border: 3px solid var(--bjm-surface);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.mobile-bottom-bar .bar-fab-entry:hover,
-.mobile-bottom-bar .bar-fab-entry:active {
-  transform: translateY(-18px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.55);
+  box-shadow: 0 4px 12px rgba(15, 41, 74, 0.35);
+  transform: translateY(-14px);
+  border: 3px solid var(--bjm-white);
 }
 
 .mobile-bottom-bar .bar-fab-entry i {
-  font-size: 1.4rem;
-  margin: 0;
+  font-size: 1.35rem;
 }
 
 /* --------------------------------------------------------------------------
-   7. CALL-TO-ACTION (CTA) ÉPURÉS & ERGONOMIQUES POUR AGENTS DE TERRAIN
+   4. BOUTONS & CONTRÔLES STRICTEMENT EN BLEU FONCÉ / BLANC / GRIS
    -------------------------------------------------------------------------- */
 .btn {
-  border-radius: 0.5rem;
+  border-radius: var(--bjm-radius-md);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-  min-height: 42px;
+  gap: 0.45rem;
+  min-height: 40px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn:active {
-  transform: scale(0.98);
+.btn-sm {
+  min-height: 32px;
 }
 
-/* Gros boutons tactiles pour tablettes & smartphones */
 .btn-touch {
   min-height: 48px;
   padding: 0.65rem 1.25rem;
-  font-size: 1rem;
+  font-size: 0.96rem;
 }
 
-/* CTA 1 : Enregistrer une Entrée (Vert vif haute visibilité) */
-.btn-cta-entry {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
-  color: #ffffff !important;
-  border: none;
-  font-weight: 700;
-  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
-}
-
-.btn-cta-entry:hover {
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
-  box-shadow: 0 6px 14px rgba(5, 150, 105, 0.35);
-  transform: translateY(-1px);
-}
-
-/* CTA 2 : Clôturer Ticket / Sortie & Encaissement BIF (Ambre / Or) */
-.btn-cta-checkout {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-  color: #ffffff !important;
-  border: none;
-  font-weight: 700;
-  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.25);
-}
-
-.btn-cta-checkout:hover {
-  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
-  box-shadow: 0 6px 14px rgba(217, 119, 6, 0.35);
-  transform: translateY(-1px);
-}
-
-/* CTA 3 : Recherche & Filtres */
+.btn-primary,
+.btn-cta-entry,
 .btn-cta-search {
-  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-  color: #ffffff !important;
-  border: none;
-  font-weight: 600;
+  background-color: var(--bjm-navy) !important;
+  border-color: var(--bjm-navy) !important;
+  color: var(--bjm-white) !important;
 }
 
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-cta-entry:hover,
 .btn-cta-search:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-  transform: translateY(-1px);
+  background-color: var(--bjm-navy-hover) !important;
+  border-color: var(--bjm-navy-hover) !important;
+  color: var(--bjm-white) !important;
+}
+
+.btn-outline-primary,
+.btn-cta-checkout {
+  background-color: var(--bjm-white) !important;
+  border: 1.5px solid var(--bjm-navy) !important;
+  color: var(--bjm-navy) !important;
+  font-weight: 700;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-cta-checkout:hover {
+  background-color: var(--bjm-navy) !important;
+  border-color: var(--bjm-navy) !important;
+  color: var(--bjm-white) !important;
+}
+
+.btn-outline-secondary {
+  background-color: var(--bjm-white);
+  border-color: var(--bjm-border-strong);
+  color: var(--bjm-text-secondary);
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
+  background-color: var(--bjm-surface-muted);
+  border-color: var(--bjm-text-secondary);
+  color: var(--bjm-text);
+}
+
+/* Sélecteur de langue */
+.lang-selector-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--bjm-border-strong);
+  background-color: var(--bjm-white);
+  color: var(--bjm-navy);
+  padding: 0.38rem 0.7rem;
+  border-radius: var(--bjm-radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.lang-selector-btn:hover {
+  background-color: var(--bjm-navy-tint);
+  border-color: var(--bjm-navy);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
 }
 
 /* --------------------------------------------------------------------------
-   8. CARTES DE PERFORMANCE (KPI STAT CARDS)
+   5. BADGES & ÉTATS ACCESSIBLES (MONOCHROMES)
+   -------------------------------------------------------------------------- */
+.bjm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.3em 0.65em;
+  border-radius: var(--bjm-radius-sm);
+  line-height: 1.25;
+}
+
+.bjm-badge-solid {
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
+  border: 1px solid var(--bjm-navy);
+}
+
+.bjm-badge-outline {
+  background-color: var(--bjm-white);
+  color: var(--bjm-navy);
+  border: 1px solid var(--bjm-navy);
+}
+
+.bjm-badge-subtle {
+  background-color: var(--bjm-navy-tint);
+  color: var(--bjm-navy);
+  border: 1px solid var(--bjm-border-strong);
+}
+
+.bjm-badge-muted {
+  background-color: var(--bjm-surface-muted);
+  color: var(--bjm-text-secondary);
+  border: 1px solid var(--bjm-border-strong);
+}
+
+.bjm-badge-alert {
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
+  border: 2px solid var(--bjm-text);
+  font-weight: 700;
+}
+
+/* Alertes institutionnelles sans palette multicolore */
+.alert {
+  background-color: var(--bjm-white);
+  color: var(--bjm-text);
+  border: 1px solid var(--bjm-border-strong);
+  border-left: 4px solid var(--bjm-navy);
+  border-radius: var(--bjm-radius-md);
+}
+
+.alert-danger,
+.alert-error,
+.alert-warning {
+  background-color: var(--bjm-navy-tint);
+  border-color: var(--bjm-navy);
+  border-left-width: 5px;
+}
+
+/* --------------------------------------------------------------------------
+   6. CARTES & INDICATEURS KPI
    -------------------------------------------------------------------------- */
 .card {
-  border: 1px solid var(--bjm-card-border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--bjm-border);
+  border-radius: var(--bjm-radius-lg);
   box-shadow: var(--bjm-shadow-sm);
-  background-color: var(--bjm-surface);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s, border-color 0.25s;
+  background-color: var(--bjm-white);
 }
 
 .card-header {
-  background-color: var(--bjm-surface);
-  border-bottom: 1px solid var(--bjm-card-border);
-  padding: 1rem 1.25rem;
+  background-color: var(--bjm-white);
+  border-bottom: 1px solid var(--bjm-border);
+  padding: 0.95rem 1.25rem;
   font-weight: 600;
 }
 
-.stat-card {
-  border-radius: 0.75rem;
-  position: relative;
-  overflow: hidden;
-  border-left-width: 5px !important;
+.card-header-navy {
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
+  border-bottom: 1px solid var(--bjm-navy);
 }
 
-.stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--bjm-shadow-md);
+.stat-card {
+  border-left: 4px solid var(--bjm-navy) !important;
 }
 
 .stat-card .stat-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--bjm-radius-md);
+  background-color: var(--bjm-navy-tint);
+  color: var(--bjm-navy);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
 .stat-card .stat-label {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  color: var(--bjm-text-muted);
   margin-bottom: 0.25rem;
 }
 
 .stat-card .stat-value {
-  font-size: 1.75rem;
+  font-size: 1.65rem;
   font-weight: 800;
+  color: var(--bjm-navy);
   line-height: 1.15;
 }
 
-/* --------------------------------------------------------------------------
-   9. BOUTON TOGGLE THÈME & SÉLECTEUR DE LANGUE (i18n)
-   -------------------------------------------------------------------------- */
-.theme-toggle-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* Barres de progression strictement bleu foncé / gris neutre */
+.progress {
+  background-color: var(--bjm-surface-muted);
   border: 1px solid var(--bjm-border);
-  background-color: var(--bjm-surface-alt);
-  color: var(--bjm-text);
-  cursor: pointer;
-  transition: all 0.25s ease;
-  font-size: 1.1rem;
 }
 
-.theme-toggle-btn:hover {
-  transform: rotate(25deg);
-  border-color: var(--bjm-primary-light);
-  color: var(--bjm-warning);
+.progress-bar,
+.bjm-fill-normal,
+.bjm-fill-medium,
+.bjm-fill-high {
+  background-color: var(--bjm-navy) !important;
 }
 
-.lang-selector-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border: 1px solid var(--bjm-border);
-  background-color: var(--bjm-surface-alt);
-  color: var(--bjm-text);
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.5rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-  min-height: 40px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+/* Pagination */
+.page-link {
+  color: var(--bjm-navy);
+  border-color: var(--bjm-border-strong);
 }
 
-.lang-selector-btn:hover {
-  background-color: var(--bjm-primary-subtle);
-  color: var(--bjm-primary);
-  border-color: var(--bjm-primary);
+.page-link:hover {
+  color: var(--bjm-navy-hover);
+  background-color: var(--bjm-navy-tint);
+}
+
+.page-item.active .page-link {
+  background-color: var(--bjm-navy);
+  border-color: var(--bjm-navy);
+  color: var(--bjm-white);
 }
 
 /* --------------------------------------------------------------------------
-   10. TABLEAUX RESPONSIVES & MODE MOBILE CARDS (DOUBLE SOLUTION UX)
+   7. TABLEAUX & CARTES MOBILES RESPONSIVES
    -------------------------------------------------------------------------- */
-/* A. Défilement horizontal fluide standard avec indicateur */
 .table-responsive {
-  border-radius: 0.5rem;
+  border-radius: var(--bjm-radius-md);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-.table-responsive::-webkit-scrollbar {
-  height: 6px;
-}
-
-.table-responsive::-webkit-scrollbar-thumb {
-  background: var(--bjm-border-strong);
-  border-radius: 3px;
 }
 
 .table {
@@ -576,31 +646,29 @@ body {
 }
 
 .table th {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 700;
-  color: var(--bjm-text-muted);
-  background-color: var(--bjm-table-header-bg);
+  color: var(--bjm-text-secondary);
+  background-color: var(--bjm-surface-muted);
   border-bottom: 2px solid var(--bjm-border-strong);
-  padding: 0.85rem 0.95rem;
+  padding: 0.8rem 0.95rem;
   white-space: nowrap;
 }
 
 .table td {
-  padding: 0.85rem 0.95rem;
+  padding: 0.8rem 0.95rem;
   border-bottom: 1px solid var(--bjm-border);
-  background-color: transparent;
 }
 
 .table-hover tbody tr:hover td {
-  background-color: var(--bjm-table-hover);
+  background-color: var(--bjm-navy-tint);
 }
 
-/* B. Mode de Transformation Table-to-Cards sur Smartphone (< 768px) */
 @media (max-width: 767.98px) {
   .table-mobile-cards thead {
-    display: none; /* Masque les en-têtes classiques */
+    display: none;
   }
 
   .table-mobile-cards tbody,
@@ -611,10 +679,10 @@ body {
   }
 
   .table-mobile-cards tr {
-    margin-bottom: 1rem;
-    background-color: var(--bjm-surface);
-    border: 1px solid var(--bjm-card-border);
-    border-radius: 0.75rem;
+    margin-bottom: 0.9rem;
+    background-color: var(--bjm-white);
+    border: 1px solid var(--bjm-border-strong);
+    border-radius: var(--bjm-radius-lg);
     padding: 0.75rem 1rem;
     box-shadow: var(--bjm-shadow-sm);
   }
@@ -623,7 +691,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.55rem 0;
+    padding: 0.5rem 0;
     border-bottom: 1px dashed var(--bjm-border);
     font-size: 0.9rem;
     text-align: right;
@@ -631,15 +699,14 @@ body {
 
   .table-mobile-cards td:last-child {
     border-bottom: none;
-    padding-top: 0.85rem;
+    padding-top: 0.75rem;
     justify-content: flex-end;
   }
 
-  /* Injection du libellé d'en-tête via attr(data-label) */
   .table-mobile-cards td::before {
     content: attr(data-label);
     font-weight: 700;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--bjm-text-muted);
@@ -650,146 +717,101 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   11. FORMULAIRES & ERGONOMIE DE SAISIE (PLAQUE IMMATRICULATION)
+   8. FORMULAIRES, PLAQUES & CALCULATEUR DE MONNAIE
    -------------------------------------------------------------------------- */
 .form-label {
   font-weight: 600;
   color: var(--bjm-text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   margin-bottom: 0.35rem;
 }
 
 .form-control,
 .form-select {
-  background-color: var(--bjm-input-bg);
+  background-color: var(--bjm-white);
   color: var(--bjm-text);
-  border: 1px solid var(--bjm-input-border);
-  border-radius: 0.5rem;
+  border: 1px solid var(--bjm-border-strong);
+  border-radius: var(--bjm-radius-md);
   min-height: 44px;
   font-size: 0.95rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .form-control:focus,
 .form-select:focus {
-  background-color: var(--bjm-input-bg);
+  background-color: var(--bjm-white);
   color: var(--bjm-text);
-  border-color: var(--bjm-primary-light);
-  box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.2);
+  border-color: var(--bjm-navy);
+  box-shadow: 0 0 0 0.2rem rgba(15, 41, 74, 0.16);
+}
+
+.form-check-input:checked {
+  background-color: var(--bjm-navy);
+  border-color: var(--bjm-navy);
 }
 
 .form-control-lg {
-  min-height: 52px;
-  font-size: 1.15rem;
+  min-height: 50px;
+  font-size: 1.1rem;
 }
 
-/* Boîte de rendu visuel Plaque d'immatriculation du Burundi */
 .plate-badge {
   display: inline-flex;
   align-items: center;
   font-family: 'Courier New', Courier, monospace;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  padding: 0.35rem 0.75rem;
-  border-radius: 0.35rem;
-  background-color: #0f172a;
-  color: #ffffff;
-  border: 2px solid #64748b;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.1em;
+  padding: 0.3em 0.7em;
+  border-radius: var(--bjm-radius-sm);
+  background-color: var(--bjm-navy);
+  color: var(--bjm-white);
+  border: 1px solid var(--bjm-navy);
 }
 
-/* Rendu simulateur monnaie pour agent de guichet */
 .change-calculator-box {
-  background-color: var(--bjm-surface-alt);
-  border: 2px solid var(--bjm-border);
-  border-radius: 0.75rem;
-  padding: 1rem;
+  background-color: var(--bjm-surface-muted);
+  border: 1px solid var(--bjm-border-strong);
+  border-radius: var(--bjm-radius-md);
+  padding: 0.95rem 1rem;
+}
+
+.text-navy {
+  color: var(--bjm-navy) !important;
+}
+
+.bg-navy {
+  background-color: var(--bjm-navy) !important;
+  color: var(--bjm-white) !important;
+}
+
+.bg-navy-tint {
+  background-color: var(--bjm-navy-tint) !important;
 }
 
 /* --------------------------------------------------------------------------
-   12. ADAPTATIONS GLOBALES DES COMPOSANTS BOOTSTRAP AU MODE SOMBRE
-   -------------------------------------------------------------------------- */
-[data-bs-theme="dark"] .dropdown-menu,
-[data-theme="dark"] .dropdown-menu {
-  background-color: var(--bjm-surface);
-  border: 1px solid var(--bjm-border);
-  color: var(--bjm-text);
-}
-
-[data-bs-theme="dark"] .dropdown-item,
-[data-theme="dark"] .dropdown-item {
-  color: var(--bjm-text);
-}
-
-[data-bs-theme="dark"] .dropdown-item:hover,
-[data-theme="dark"] .dropdown-item:hover {
-  background-color: var(--bjm-surface-alt);
-  color: #ffffff;
-}
-
-[data-bs-theme="dark"] .modal-content,
-[data-theme="dark"] .modal-content {
-  background-color: var(--bjm-surface);
-  border: 1px solid var(--bjm-border);
-  color: var(--bjm-text);
-}
-
-[data-bs-theme="dark"] .modal-header,
-[data-bs-theme="dark"] .modal-footer,
-[data-theme="dark"] .modal-header,
-[data-theme="dark"] .modal-footer {
-  border-color: var(--bjm-border);
-}
-
-[data-bs-theme="dark"] .bg-light,
-[data-theme="dark"] .bg-light {
-  background-color: var(--bjm-surface-alt) !important;
-}
-
-[data-bs-theme="dark"] .bg-white,
-[data-theme="dark"] .bg-white {
-  background-color: var(--bjm-surface) !important;
-  color: var(--bjm-text);
-}
-
-[data-bs-theme="dark"] .text-dark,
-[data-theme="dark"] .text-dark {
-  color: var(--bjm-text) !important;
-}
-
-[data-bs-theme="dark"] .text-muted,
-[data-theme="dark"] .text-muted {
-  color: var(--bjm-text-muted) !important;
-}
-
-[data-bs-theme="dark"] .border,
-[data-theme="dark"] .border {
-  border-color: var(--bjm-border) !important;
-}
-
-[data-bs-theme="dark"] .list-group-item,
-[data-theme="dark"] .list-group-item {
-  background-color: var(--bjm-surface);
-  color: var(--bjm-text);
-  border-color: var(--bjm-border);
-}
-
-/* --------------------------------------------------------------------------
-   13. BOÎTE TICKET & IMPRESSION (@media print)
+   9. REÇU & IMPRESSION (@media print)
    -------------------------------------------------------------------------- */
 .receipt-box {
   max-width: 420px;
   margin: 0 auto;
-  background: var(--bjm-surface);
-  border: 2px dashed #94a3b8;
-  border-radius: 12px;
+  background: var(--bjm-white);
+  border: 1.5px dashed var(--bjm-border-strong);
+  border-radius: var(--bjm-radius-lg);
   padding: 24px;
   box-shadow: var(--bjm-shadow-md);
 }
 
-[data-bs-theme="dark"] .receipt-box,
-[data-theme="dark"] .receipt-box {
-  border-color: #475569;
+.receipt-header {
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bjm-border);
+}
+
+.receipt-footer {
+  border-top: 1px solid var(--bjm-border);
+  padding-top: 12px;
+  font-size: 0.74rem;
+  color: var(--bjm-text-muted);
+  text-align: center;
 }
 
 @media print {
@@ -805,7 +827,6 @@ body {
   .no-print,
   .card-footer,
   .alert,
-  .theme-toggle-btn,
   .lang-selector-btn,
   .skip-link {
     display: none !important;
@@ -813,23 +834,18 @@ body {
   .app-wrapper {
     display: block !important;
   }
-  .main-content {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+  .main-content,
   .content-body {
+    margin: 0 !important;
     padding: 0 !important;
   }
   .card {
     border: none !important;
     box-shadow: none !important;
-    background: transparent !important;
   }
   .receipt-box {
     border: 1px solid #000000 !important;
     box-shadow: none !important;
     max-width: 100% !important;
-    background: #ffffff !important;
-    color: #000000 !important;
   }
 }

@@ -5,10 +5,10 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-7">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-primary text-white py-3">
+        <div class="card">
+            <div class="card-header card-header-navy py-3">
                 <h5 class="mb-0 fw-bold">
-                    <i class="fa-solid fa-tags me-2"></i>{{ title }}
+                    <i class="fa-solid fa-tags me-2" aria-hidden="true"></i>{{ title }}
                 </h5>
             </div>
             <div class="card-body p-4">
@@ -16,39 +16,39 @@
                     {% csrf_token %}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Type de Véhicule</label>
+                            <label for="{{ form.vehicle_type.id_for_label }}" class="form-label small text-secondary">Type de Véhicule</label>
                             {{ form.vehicle_type }}
-                            {% if form.vehicle_type.errors %}<div class="text-danger small mt-1">{{ form.vehicle_type.errors }}</div>{% endif %}
+                            {% if form.vehicle_type.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.vehicle_type.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Zone (Optionnel - Laisser vide pour Toutes)</label>
+                            <label for="{{ form.zone.id_for_label }}" class="form-label small text-secondary">Zone (Optionnel - Toutes si vide)</label>
                             {{ form.zone }}
-                            {% if form.zone.errors %}<div class="text-danger small mt-1">{{ form.zone.errors }}</div>{% endif %}
+                            {% if form.zone.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.zone.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Mode de Facturation</label>
+                            <label for="{{ form.tariff_type.id_for_label }}" class="form-label small text-secondary">Mode de Facturation</label>
                             {{ form.tariff_type }}
-                            {% if form.tariff_type.errors %}<div class="text-danger small mt-1">{{ form.tariff_type.errors }}</div>{% endif %}
+                            {% if form.tariff_type.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.tariff_type.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Montant en Franc Burundi (BIF)</label>
+                            <label for="{{ form.amount_bif.id_for_label }}" class="form-label small text-secondary">Montant en Franc Burundi (BIF)</label>
                             {{ form.amount_bif }}
-                            {% if form.amount_bif.errors %}<div class="text-danger small mt-1">{{ form.amount_bif.errors }}</div>{% endif %}
+                            {% if form.amount_bif.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.amount_bif.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Période de Grâce (Minutes gratuites)</label>
+                            <label for="{{ form.grace_period_minutes.id_for_label }}" class="form-label small text-secondary">Période de Grâce (Minutes gratuites)</label>
                             {{ form.grace_period_minutes }}
-                            {% if form.grace_period_minutes.errors %}<div class="text-danger small mt-1">{{ form.grace_period_minutes.errors }}</div>{% endif %}
+                            {% if form.grace_period_minutes.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.grace_period_minutes.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Plafond Journalier en BIF (Optionnel)</label>
+                            <label for="{{ form.max_daily_cap_bif.id_for_label }}" class="form-label small text-secondary">Plafond Journalier en BIF (Optionnel)</label>
                             {{ form.max_daily_cap_bif }}
-                            {% if form.max_daily_cap_bif.errors %}<div class="text-danger small mt-1">{{ form.max_daily_cap_bif.errors }}</div>{% endif %}
+                            {% if form.max_daily_cap_bif.errors %}<div class="text-navy small fw-bold mt-1" role="alert">{{ form.max_daily_cap_bif.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="col-12">
@@ -63,10 +63,10 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                         <a href="{% url 'tariff_list' %}" class="btn btn-outline-secondary">
-                            <i class="fa-solid fa-arrow-left me-1"></i> Annuler
+                            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Annuler
                         </a>
-                        <button type="submit" class="btn btn-primary fw-bold px-4">
-                            <i class="fa-solid fa-floppy-disk me-2"></i> Enregistrer le Tarif
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer le Tarif
                         </button>
                     </div>
                 </form>

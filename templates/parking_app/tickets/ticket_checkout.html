@@ -6,14 +6,14 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-12 col-lg-8">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-success text-white py-3">
+        <div class="card">
+            <div class="card-header card-header-navy py-3">
                 <div class="d-flex align-items-center justify-content-between">
                     <h5 class="mb-0 fw-bold">
-                        <i class="fa-solid fa-cash-register me-2"></i>{% trans "Clôture de Stationnement & Encaissement" %}
+                        <i class="fa-solid fa-cash-register me-2" aria-hidden="true"></i>{% trans "Clôture de Stationnement & Encaissement" %}
                     </h5>
-                    <span class="badge bg-white text-success fw-bold fs-6">
-                        {% trans "Plaque" %} : {{ ticket.plate_number }}
+                    <span class="bjm-badge bjm-badge-outline font-monospace">
+                        {{ ticket.plate_number }}
                     </span>
                 </div>
             </div>
@@ -22,7 +22,7 @@
                 <div class="row g-3 p-3 bg-light rounded-3 border mb-4">
                     <div class="col-12 col-sm-4">
                         <div class="text-muted small">{% trans "Numéro de Ticket" %}</div>
-                        <div class="fw-bold text-primary fs-6">#{{ ticket.ticket_number }}</div>
+                        <div class="fw-bold text-navy fs-6">#{{ ticket.ticket_number }}</div>
                     </div>
                     <div class="col-12 col-sm-4">
                         <div class="text-muted small">{% trans "Zone de Parking" %}</div>
@@ -39,7 +39,7 @@
                     </div>
                     <div class="col-12 col-sm-4 border-top pt-2">
                         <div class="text-muted small">{% trans "Heure de Sortie (Actuelle)" %}</div>
-                        <div class="fw-semibold text-primary">{% now "d/m/Y H:i" %}</div>
+                        <div class="fw-semibold text-navy">{% now "d/m/Y H:i" %}</div>
                     </div>
                     <div class="col-12 col-sm-4 border-top pt-2">
                         <div class="text-muted small">{% trans "Durée Écoulée" %}</div>
@@ -47,8 +47,9 @@
                     </div>
                 </div>
 
-                <!-- Montant Calculé Automatiquement en BIF (avec attributs pour calcul live) -->
-                <div class="card border-success border-2 bg-success bg-opacity-10 mb-4 p-3 text-center" 
+                <!-- Montant dû -->
+                <div class="card border-2 bg-navy-tint mb-4 p-3 text-center"
+                     style="border-color: var(--bjm-navy) !important;"
                      id="billingCard"
                      data-base-fee="{{ amount_due|floatformat:0 }}"
                      data-fine-amount="{{ infraction_penalty_bif|default:50000 }}"
@@ -56,31 +57,31 @@
                     <div class="text-secondary small fw-bold text-uppercase" id="billingTitle">
                         {% trans "Montant Dû Calculé Automatiquement" %}
                     </div>
-                    <div class="display-5 fw-bold text-success my-1" id="displayedTotalAmount">
+                    <div class="display-5 fw-bold text-navy my-1" id="displayedTotalAmount">
                         {{ amount_due|floatformat:0 }} <span class="fs-4">{{ CURRENCY }}</span>
                     </div>
                     <div class="small text-muted" id="billingDetails">
                         {% trans "Frais de stationnement" %} : <span id="displayedBaseFee">{{ amount_due|floatformat:0 }}</span> {{ CURRENCY }}
-                        <span id="displayedFineTag" class="d-none text-danger fw-bold ms-2">
-                            + <span id="displayedFineAmount">50 000</span> {{ CURRENCY }} ({% trans "Amende Infraction" %})
+                        <span id="displayedFineTag" class="d-none text-navy fw-bold ms-2">
+                            <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>+ <span id="displayedFineAmount">50 000</span> {{ CURRENCY }} ({% trans "Amende Infraction" %})
                         </span>
                         {% if amount_due == 0 %}
-                        &bull; <span class="badge bg-info text-dark">{% trans "Gratuit (Période de grâce)" %}</span>
+                        &bull; <span class="bjm-badge bjm-badge-outline">{% trans "Gratuit (Période de grâce)" %}</span>
                         {% endif %}
                     </div>
                 </div>
 
-                <!-- Formulaire d'encaissement avec Switch Infraction -->
+                <!-- Formulaire d'encaissement -->
                 <form method="post" id="checkoutForm" novalidate>
                     {% csrf_token %}
 
-                    <!-- MODULE INFRACTION (Ticket perdu, stationnement abusif...) -->
-                    <div class="card border-danger border-opacity-50 bg-danger bg-opacity-10 mb-4 p-3 rounded-3">
+                    <!-- Constat d'infraction -->
+                    <div class="card bg-light mb-4 p-3" style="border-left: 4px solid var(--bjm-navy);">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-triangle-exclamation text-danger fs-4"></i>
+                                <i class="fa-solid fa-triangle-exclamation text-navy fs-4" aria-hidden="true"></i>
                                 <div>
-                                    <h6 class="fw-bold text-danger mb-0">{% trans "Constater une Infraction" %}</h6>
+                                    <h6 class="fw-bold text-navy mb-0">{% trans "Constater une Infraction" %}</h6>
                                     <div class="small text-muted">{% trans "Applique automatiquement l'amende forfaitaire officielle de" %} <strong>50 000 {{ CURRENCY }}</strong></div>
                                 </div>
                             </div>
@@ -89,68 +90,68 @@
                             </div>
                         </div>
 
-                        <div id="infractionFieldsCollapse" class="{% if not form.has_infraction.value %}d-none{% endif %} border-top border-danger border-opacity-25 pt-3 mt-2">
+                        <div id="infractionFieldsCollapse" class="{% if not form.has_infraction.value %}d-none{% endif %} border-top pt-3 mt-2">
                             <div class="row g-2">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label small fw-bold text-danger">
-                                        <i class="fa-solid fa-gavel me-1"></i>{% trans "Type d'Infraction Constatée" %} *
+                                    <label for="{{ form.infraction_type.id_for_label }}" class="form-label small fw-bold text-navy">
+                                        <i class="fa-solid fa-gavel me-1" aria-hidden="true"></i>{% trans "Type d'Infraction Constatée" %} *
                                     </label>
                                     {{ form.infraction_type }}
                                     {% if form.infraction_type.errors %}
-                                    <div class="text-danger small mt-1 fw-bold">{{ form.infraction_type.errors.0 }}</div>
+                                    <div class="text-navy small mt-1 fw-bold" role="alert">{{ form.infraction_type.errors.0 }}</div>
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label small fw-bold text-secondary">
-                                        <i class="fa-solid fa-pen-to-square me-1"></i>{% trans "Observations / Motif" %}
+                                    <label for="{{ form.infraction_reason.id_for_label }}" class="form-label small fw-bold text-secondary">
+                                        <i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>{% trans "Observations / Motif" %}
                                     </label>
                                     {{ form.infraction_reason }}
                                     {% if form.infraction_reason.errors %}
-                                    <div class="text-danger small mt-1 fw-bold">{{ form.infraction_reason.errors.0 }}</div>
+                                    <div class="text-navy small mt-1 fw-bold" role="alert">{{ form.infraction_reason.errors.0 }}</div>
                                     {% endif %}
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Mode de Paiement et Montant Perçu -->
                     <div class="row g-3 mb-4">
                         <div class="col-12 col-md-6">
-                            <label class="form-label fw-bold">
-                                <i class="fa-solid fa-credit-card me-1 text-primary"></i> {% trans "Mode de Règlement" %}
+                            <label for="{{ form.payment_method.id_for_label }}" class="form-label fw-bold">
+                                <i class="fa-solid fa-credit-card me-1 text-navy" aria-hidden="true"></i>{% trans "Mode de Règlement" %}
                             </label>
                             {{ form.payment_method }}
                             {% if form.payment_method.errors %}
-                            <div class="text-danger small mt-1 fw-bold">{{ form.payment_method.errors.0 }}</div>
+                            <div class="text-navy small mt-1 fw-bold" role="alert">{{ form.payment_method.errors.0 }}</div>
                             {% endif %}
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label fw-bold">
-                                <i class="fa-solid fa-coins me-1 text-success"></i> {% trans "Montant Perçu (BIF)" %}
+                            <label for="{{ form.amount_paid.id_for_label }}" class="form-label fw-bold">
+                                <i class="fa-solid fa-coins me-1 text-navy" aria-hidden="true"></i>{% trans "Montant Perçu (BIF)" %}
                             </label>
                             {{ form.amount_paid }}
                             {% if form.amount_paid.errors %}
-                            <div class="text-danger small mt-1 fw-bold">{{ form.amount_paid.errors.0 }}</div>
+                            <div class="text-navy small mt-1 fw-bold" role="alert">
+                                <i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>{{ form.amount_paid.errors.0 }}
+                            </div>
                             {% endif %}
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">
-                                <i class="fa-solid fa-mobile-screen me-1 text-primary"></i> {% trans "Référence Transaction Mobile (Lumicash / EcoCash)" %}
+                            <label for="{{ form.payment_reference.id_for_label }}" class="form-label fw-semibold small">
+                                <i class="fa-solid fa-mobile-screen me-1 text-navy" aria-hidden="true"></i>{% trans "Référence Transaction Mobile (Lumicash / EcoCash)" %}
                             </label>
                             {{ form.payment_reference }}
                             <div class="form-text small">{% trans "Indiquez le code de confirmation SMS en cas de paiement mobile." %}</div>
                         </div>
                     </div>
 
-                    <!-- Actions -->
                     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2">
                         <a href="{% url 'ticket_detail' ticket.pk %}" class="btn btn-outline-secondary btn-touch order-2 order-sm-1">
-                            <i class="fa-solid fa-arrow-left me-1"></i> {% trans "Retour aux Détails" %}
+                            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Retour aux Détails" %}
                         </a>
-                        <button type="submit" class="btn btn-cta-checkout btn-touch shadow px-4 order-1 order-sm-2" id="submitCheckoutBtn">
-                            <i class="fa-solid fa-circle-check fs-5"></i>
+                        <button type="submit" class="btn btn-primary btn-touch px-4 order-1 order-sm-2" id="submitCheckoutBtn">
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                             <span id="btnCheckoutText">{% trans "Encaisser & Libérer la Place" %}</span>
                         </button>
                     </div>
@@ -162,11 +163,12 @@
 {% endblock %}
 
 {% block extra_js %}
+{% trans "Encaisser avec Amende (" as lbl_fine_prefix %}
+{% trans "Encaisser & Libérer la Place" as lbl_checkout_normal %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const infractionSwitch = document.getElementById('id_has_infraction');
     const infractionCollapse = document.getElementById('infractionFieldsCollapse');
-    const infractionTypeSelect = document.getElementById('id_infraction_type');
     const billingCard = document.getElementById('billingCard');
     const displayedTotal = document.getElementById('displayedTotalAmount');
     const fineTag = document.getElementById('displayedFineTag');
@@ -182,47 +184,36 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateBillingState() {
         const isInfraction = infractionSwitch.checked;
         if (infractionCollapse) {
-            if (isInfraction) {
-                infractionCollapse.classList.remove('d-none');
-            } else {
-                infractionCollapse.classList.add('d-none');
-            }
+            infractionCollapse.classList.toggle('d-none', !isInfraction);
         }
 
         const totalDue = isInfraction ? (baseFee + fineAmount) : baseFee;
         billingCard.dataset.amountDue = totalDue;
 
-        // Mise à jour de l'affichage
         if (displayedTotal) {
             displayedTotal.innerHTML = `${totalDue.toLocaleString('fr-FR')} <span class="fs-4">${currency}</span>`;
         }
 
         if (fineTag) {
-            if (isInfraction) {
-                fineTag.classList.remove('d-none');
-                billingCard.classList.remove('border-success', 'bg-success');
-                billingCard.classList.add('border-danger', 'bg-danger');
-            } else {
-                fineTag.classList.add('d-none');
-                billingCard.classList.remove('border-danger', 'bg-danger');
-                billingCard.classList.add('border-success', 'bg-success');
-            }
+            fineTag.classList.toggle('d-none', !isInfraction);
         }
 
-        // Mettre à jour automatiquement le montant perçu si l'utilisateur ne l'a pas déjà personnalisé
         if (amountPaidInput) {
             amountPaidInput.value = totalDue;
         }
 
         if (btnCheckoutText) {
-            btnCheckoutText.textContent = isInfraction ? 
-                `{% trans "Encaisser avec Amende (" %}${totalDue.toLocaleString('fr-FR')} ${currency})` :
-                `{% trans "Encaisser & Libérer la Place" %}`;
+            const btnFinePrefix = "{{ lbl_fine_prefix|escapejs }}";
+            const btnNormalText = "{{ lbl_checkout_normal|escapejs }}";
+            btnCheckoutText.textContent = isInfraction
+                ? `${btnFinePrefix}${totalDue.toLocaleString('fr-FR')} ${currency})`
+                : btnNormalText;
         }
+
+        document.dispatchEvent(new CustomEvent('bjmBillingUpdated'));
     }
 
     infractionSwitch.addEventListener('change', updateBillingState);
-    // Initialisation
     if (infractionSwitch.checked) {
         updateBillingState();
     }
